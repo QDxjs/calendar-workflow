@@ -3,9 +3,11 @@
 from __future__ import annotations
 
 import json
+import math
 import os
 from pathlib import Path
 import tempfile
+import time
 
 
 def preferences_path() -> Path:
@@ -94,3 +96,43 @@ def _write_settings(stored: dict) -> None:
     finally:
         if temporary is not None and temporary.exists():
             temporary.unlink()
+
+
+def load_update_preferences() -> tuple[bool, str]:
+    stored, _warning = _read_settings()
+    enabled = stored.get("auto_check_updates", True)
+    skipped = stored.get("skipped_update_version", "")
+    return (enabled if isinstance(enabled, bool) else True,
+            skipped if isinstance(skipped, str) else "")
+
+
+def save_auto_check_updates(enabled: bool) -> None:
+    stored, _warning = _read_settings()
+    stored["auto_check_updates"] = bool(enabled)
+    _write_settings(stored)
+
+
+def save_skipped_update_version(version: str) -> None:
+    stored, _warning = _read_settings()
+    stored["skipped_update_version"] = version
+    _write_settings(stored)
+
+
+def update_notification_due(version: str) -> bool:
+    stored, _warning = _read_settings()
+    if stored.get("skipped_update_version") == version:
+        return False
+    notified = stored.get("update_notified_at")
+    if stored.get("update_notified_version") != version:
+        return True
+    now = time.time()
+    return (not isinstance(notified, (int, float)) or isinstance(notified, bool)
+            or not math.isfinite(notified) or notified > now + 300 or notified < 0
+            or now - notified >= 24 * 60 * 60)
+
+
+def record_update_notification(version: str) -> None:
+    stored, _warning = _read_settings()
+    stored["update_notified_version"] = version
+    stored["update_notified_at"] = time.time()
+    _write_settings(stored)

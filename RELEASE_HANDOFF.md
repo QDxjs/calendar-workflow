@@ -1,6 +1,6 @@
 # Windows 便携版构建与发布
 
-当前应用版本为 **0.6.10**，发行标签为 `v0.6.10`。普通用户通过 [Releases](https://github.com/QDxjs/calendar-workflow/releases) 下载 `CalendarWorkflow-版本号-windows-x64.zip`。完整解包后双击 `CalendarWorkflow.exe`；不要单独复制 EXE。
+当前应用版本为 **0.6.12**，发行标签为 `v0.6.12`。普通用户通过 [Releases](https://github.com/QDxjs/calendar-workflow/releases) 下载 `CalendarWorkflow-版本号-windows-x64.zip`。完整解包后双击 `CalendarWorkflow.exe`；不要单独复制 EXE。
 
 ## 推荐：由 GitHub Actions 发布
 
@@ -10,7 +10,8 @@
 2. 在 Windows、Python 3.12 下安装固定的构建依赖。
 3. 检查公开文件、资源哈希和回归测试。
 4. 构建完整 onedir 应用，收集许可及依赖版本；执行 366 页全年自检，并核对九种版式示意、首张与导出一致性、清单恢复、取消清理和重试。
-5. 核对包清单，导出 ZIP 和 SHA-256 文件，创建对应 GitHub Release。
+5. 核对包清单，导出 ZIP 和 SHA-256，生成包含相同归档校验值的 `update.json`。
+6. 将三个附件上传到草稿 Release，全部成功后再公开为最新正式版；客户端只读取官方静态清单，无需 REST API 配额。
 
 工作流只在发布任务中取得写入 Releases 的权限；常规 CI 只有仓库读取权限。所有外部 Actions 固定到提交 SHA。不要移动已发布标签或自动覆盖现有发行文件。
 
@@ -23,10 +24,13 @@ python -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements-build.txt
 $env:PATH = "$PWD\.venv\Scripts;$env:PATH"
 $env:QT_QPA_PLATFORM = 'offscreen'
-$env:CALENDAR_RELEASE_DIR = 'CalendarWorkflow-0.6.10'
+$env:CALENDAR_RELEASE_DIR = 'CalendarWorkflow-0.6.12'
 .\build_portable.ps1 -FullAcceptance
-.\export_portable.ps1 -PackageDirectory .\dist\CalendarWorkflow-0.6.10 -ArchivePath .\dist\CalendarWorkflow-0.6.10-windows-x64.zip
-Get-FileHash .\dist\CalendarWorkflow-0.6.10-windows-x64.zip -Algorithm SHA256
+.\export_portable.ps1 -PackageDirectory .\dist\CalendarWorkflow-0.6.12 -ArchivePath .\dist\CalendarWorkflow-0.6.12-windows-x64.zip
+$archive = '.\dist\CalendarWorkflow-0.6.12-windows-x64.zip'
+$checksum = (Get-FileHash -LiteralPath $archive -Algorithm SHA256).Hash.ToLowerInvariant()
+"$checksum  $([IO.Path]::GetFileName($archive))" | Set-Content -LiteralPath "$archive.sha256" -Encoding ascii
+python tools/write_update_manifest.py --archive $archive --output dist/CalendarWorkflow-0.6.12-release/update.json --notes .github/release-notes.md
 ```
 
 构建脚本会在临时目录打包，缺少锁定依赖时尝试安装；首次安装需要联网。通过自检后才发布到 `dist/CalendarWorkflow/`。如果目标目录已存在，先另行保留旧版或指定新的 `CALENDAR_RELEASE_DIR`，不会覆盖。
@@ -37,7 +41,19 @@ Get-FileHash .\dist\CalendarWorkflow-0.6.10-windows-x64.zip -Algorithm SHA256
 
 运行 `CalendarWorkflow.exe --verify-package` 可检查随包文件清单及哈希；`calendar_runs/` 是应用生成的用户数据，不在软件包清单内。哈希清单用于发现复制遗漏或版本混用，不是数字签名。
 
-## 0.6.10 GitHub 更新验收
+## 0.6.12 自动更新验收
+
+实际覆盖静态清单与缺少清单的旧版正式发行、无 REST API 调用、成功缓存、损坏缓存、失败退避、重试响应头、清单与校验附件不一致。便携启动应延迟自动检查，源码与离线验收不得自动联网；自动检查失败不弹窗、不锁定生成或阻止退出。提醒只在空闲前台显示，验证稍后 24 小时、跳过版本和显式检查仍可用。
+
+运行完整回归、`tools/verify_desktop_ui.py` 的四种 Qt 缩放检查、便携全年验收与最终 ZIP 解包校验。发布前确认 `update.json`、ZIP 与 `.sha256` 三个附件属于同一标签，草稿全部上传完成后才公开。记录见 [v0.6.12 验收](docs/validation_v0.6.12.md)。
+
+## 0.6.11 更新传输修复验收
+
+运行 `python -m unittest discover -s tests -p test_update_transport.py -v`，通过实际 Windows PowerShell 子进程访问本地 HTTP 服务，验证有长度与未知长度的成功响应、分块下载进度、重定向、HTTP 错误及大小限制。不得仅用替身进程输出代替传输脚本的实际执行。在线验证须覆盖真实 GitHub Release 信息与 `.sha256` 下载，并在最终包的 `_internal/tools/update_transport.ps1` 上复核进度及完成输出。
+
+旧版若因传输脚本错误无法自更新，首次换用修复版需手动完整解压新版便携包。当前本地验证见 [v0.6.11 验收记录](docs/validation_v0.6.11.md)。
+
+## GitHub 更新通用验收
 
 检查正式 Release 的版本标签和固定 ZIP / `.sha256` 附件名；覆盖最新版本、同版、旧版、缺附件、网络错误、下载中断和哈希不符。解压前拒绝越界路径、重复文件、链接、加密文件和超限归档，解压后检查清单版本并实际运行 `--verify-package`。
 

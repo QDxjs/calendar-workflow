@@ -94,6 +94,9 @@ def main() -> None:
     window.start.setText("20270101")
     window.seed.setText("31415")
     capture(app, window, "desktop.png")
+    window.scroll_area.ensureWidgetVisible(window.auto_update_checkbox)
+    capture(app, window, "auto-update-settings.png")
+    window.scroll_area.verticalScrollBar().setValue(0)
 
     with tempfile.TemporaryDirectory(prefix="calendar-readme-") as scratch:
         scratch_root = Path(scratch)

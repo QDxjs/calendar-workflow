@@ -5,19 +5,29 @@ from __future__ import annotations
 from dataclasses import dataclass
 import hashlib
 import json
+import math
 import os
 from pathlib import Path, PurePosixPath
 import re
 import shutil
 import subprocess
 import tempfile
+import threading
+import time
 from typing import Callable
 from urllib.parse import urlparse
 import zipfile
 
+import preferences
+
 
 REPOSITORY = "QDxjs/calendar-workflow"
-API_URL = f"https://api.github.com/repos/{REPOSITORY}/releases/latest"
+LATEST_RELEASE_URL = f"https://github.com/{REPOSITORY}/releases/latest"
+MANIFEST_URL = f"{LATEST_RELEASE_URL}/download/update.json"
+AUTO_CHECK_INTERVAL = 24 * 60 * 60
+MANUAL_CACHE_INTERVAL = 60
+MAX_CACHE_SIZE = 64 * 1024
+_UPDATE_LOCK = threading.Lock()
 ARCHIVE_PREFIX = "CalendarWorkflow-"
 MAX_RELEASE_METADATA = 1024 * 1024
 MAX_CHECKSUM_SIZE = 1024
@@ -33,6 +43,12 @@ ALLOWED_DOWNLOAD_HOSTS = {
 class UpdateError(RuntimeError):
     """An update could not be checked, downloaded or validated."""
 
+    def __init__(self, message: str, *, code: str = "", retry_at: float | None = None) -> None:
+        super().__init__(message)
+        self.code = code
+        self.http_status = int(code[5:]) if re.fullmatch(r"HTTP:[0-9]{3}", code) else None
+        self.retry_at = retry_at
+
 
 @dataclass(frozen=True)
 class ReleaseInfo:
@@ -43,6 +59,7 @@ class ReleaseInfo:
     archive_url: str
     checksum_url: str
     archive_name: str
+    sha256: str = ""
 
 
 @dataclass(frozen=True)
@@ -55,21 +72,44 @@ def _transport_error(code: str, detail: str = "") -> UpdateError:
     if code == "TLS":
         return UpdateError(
             "GitHub HTTPS 证书链验证失败。请检查系统日期、HTTPS 代理配置，以及代理证书是否受 Windows 信任；"
-            "程序不会跳过证书验证。"
+            "程序不会跳过证书验证。", code=code,
         )
     if code.startswith("HTTP:"):
         status = code.partition(":")[2]
+        try:
+            headers = json.loads(detail) if detail else {}
+        except (ValueError, TypeError):
+            headers = {}
+        if not isinstance(headers, dict):
+            headers = {}
+        retry_at = None
+        try:
+            if str(headers.get("remaining")) == "0":
+                retry_at = float(headers.get("reset", 0))
+            retry_after = headers.get("retry_after")
+            if retry_after:
+                from email.utils import parsedate_to_datetime
+                retry_at = (time.time() + float(retry_after) if str(retry_after).isdigit()
+                            else parsedate_to_datetime(str(retry_after)).timestamp())
+        except (ValueError, TypeError, OverflowError):
+            retry_at = None
+        if retry_at is not None and not math.isfinite(retry_at):
+            retry_at = None
         if status == "404":
-            return UpdateError("GitHub Release 或附件不存在。")
+            return UpdateError("GitHub Release 或附件不存在。", code=code)
+        if status == "429" or (status == "403" and (str(headers.get("remaining")) == "0" or retry_at)):
+            return UpdateError("GitHub 请求配额已耗尽或请求过于频繁，请稍后重试。", code=code, retry_at=retry_at)
         if status == "403":
-            return UpdateError("GitHub 暂时限制了请求，请稍后重试。")
-        return UpdateError(f"GitHub 请求失败（HTTP {status}）。")
+            return UpdateError("GitHub 拒绝访问（HTTP 403），请检查网络访问策略。", code=code)
+        return UpdateError(f"GitHub 请求失败（HTTP {status}）。", code=code, retry_at=retry_at)
     if code == "TIMEOUT":
-        return UpdateError("连接 GitHub 超时，请检查网络后重试。")
+        return UpdateError("连接 GitHub 超时，请检查网络后重试。", code=code)
     if code == "SIZE":
         return UpdateError("GitHub 返回的数据超过允许大小。")
     if code == "NETWORK":
-        return UpdateError("无法连接 GitHub，请检查网络或代理配置。")
+        return UpdateError("无法连接 GitHub，请检查网络或代理配置。", code=code)
+    if code == "INTERNAL":
+        return UpdateError("更新传输组件发生内部错误，请使用完整新版便携包。", code=code)
     return UpdateError(f"Windows HTTPS 请求失败：{detail or code}")
 
 
@@ -240,28 +280,184 @@ def parse_latest_release(payload: object, current_version: str) -> ReleaseInfo |
     )
 
 
-def _read_url(url: str, *, maximum: int, timeout: int = 20) -> bytes:
+def _read_response(url: str, *, maximum: int, timeout: int = 20,
+                   accept: str = "application/vnd.github+json, application/octet-stream, text/plain") -> tuple[bytes, str]:
     _validate_transfer_url(url, {"api.github.com", "github.com"})
     with tempfile.TemporaryDirectory(prefix="calendar-update-response-") as temporary:
         destination = Path(temporary) / "response.bin"
         final_url, received, total = _download_with_windows(
             url, destination, maximum=maximum, timeout=timeout,
-            accept="application/vnd.github+json, application/octet-stream, text/plain",
+            accept=accept,
         )
         _check_final_url(final_url, url, {"api.github.com", "github.com", *ALLOWED_DOWNLOAD_HOSTS})
         if (received > maximum or (total is not None and received != total)
                 or not destination.is_file() or destination.stat().st_size != received):
             raise UpdateError("GitHub 返回的数据超过允许大小或长度不匹配。")
-        return destination.read_bytes()
+        return destination.read_bytes(), final_url
 
 
-def check_for_update(current_version: str) -> ReleaseInfo | None:
-    payload_bytes = _read_url(API_URL, maximum=MAX_RELEASE_METADATA)
+def _read_url(url: str, *, maximum: int, timeout: int = 20) -> bytes:
+    return _read_response(url, maximum=maximum, timeout=timeout)[0]
+
+
+def create_update_manifest(version: str, checksum: str, notes: str) -> dict:
+    _version_tuple(version)
+    if not isinstance(checksum, str) or re.fullmatch(r"[0-9a-fA-F]{64}", checksum) is None:
+        raise UpdateError("更新清单的 SHA-256 无效。")
+    tag = f"v{version}"
+    archive = f"{ARCHIVE_PREFIX}{version}-windows-x64.zip"
+    return {
+        "schema": 1, "channel": "stable", "version": version, "tag_name": tag,
+        "draft": False, "prerelease": False,
+        "html_url": f"https://github.com/{REPOSITORY}/releases/tag/{tag}",
+        "body": notes[:4000], "sha256": checksum.lower(),
+        "assets": [
+            {"name": name, "browser_download_url": f"https://github.com/{REPOSITORY}/releases/download/{tag}/{name}"}
+            for name in (archive, archive + ".sha256")
+        ],
+    }
+
+
+def parse_update_manifest(payload: object, current_version: str) -> ReleaseInfo | None:
+    if (not isinstance(payload, dict) or type(payload.get("schema")) is not int
+            or payload.get("schema") != 1 or payload.get("channel") != "stable"):
+        raise UpdateError("更新清单格式或发行通道无效。")
+    version = payload.get("version")
+    _version_tuple(version)
+    if payload.get("tag_name") != f"v{version}" or not isinstance(payload.get("body"), str):
+        raise UpdateError("更新清单的版本或发行说明无效。")
+    digest = payload.get("sha256")
+    if not isinstance(digest, str) or re.fullmatch(r"[0-9a-fA-F]{64}", digest) is None:
+        raise UpdateError("更新清单缺少有效的 SHA-256。")
+    release = parse_latest_release(payload, "0.0.0")
+    if release is None:
+        raise UpdateError("更新清单没有有效的正式版本。")
+    if _version_tuple(version) <= _version_tuple(current_version):
+        return None
+    return ReleaseInfo(
+        release.version, release.tag_name, release.release_url, release.notes,
+        release.archive_url, release.checksum_url, release.archive_name, digest.lower(),
+    )
+
+
+def _discover_release_manifest() -> dict:
     try:
-        payload = json.loads(payload_bytes.decode("utf-8"))
-    except (UnicodeDecodeError, json.JSONDecodeError) as exc:
-        raise UpdateError("GitHub 返回的发行信息无法解析。") from exc
-    return parse_latest_release(payload, current_version)
+        payload_bytes = _read_url(MANIFEST_URL, maximum=MAX_RELEASE_METADATA)
+    except UpdateError as exc:
+        if exc.http_status == 429 or (exc.retry_at and exc.retry_at > time.time()):
+            raise
+        if exc.http_status not in (403, 404, 408, 429) and not (
+            exc.http_status is not None and exc.http_status >= 500
+        ) and exc.code not in ("NETWORK", "TIMEOUT"):
+            raise
+    else:
+        try:
+            payload = json.loads(payload_bytes.decode("utf-8-sig"))
+        except (UnicodeDecodeError, json.JSONDecodeError) as exc:
+            raise UpdateError("GitHub 返回的更新清单无法解析。") from exc
+        release = parse_update_manifest(payload, "0.0.0")
+        return create_update_manifest(release.version, release.sha256, release.notes)
+
+    _body, final_url = _read_response(LATEST_RELEASE_URL, maximum=MAX_RELEASE_METADATA, accept="text/html")
+    _validate_transfer_url(final_url, {"github.com"})
+    parsed = urlparse(final_url)
+    match = re.fullmatch(rf"/{re.escape(REPOSITORY)}/releases/tag/v([0-9]+\.[0-9]+\.[0-9]+)", parsed.path)
+    if match is None or parsed.query or parsed.fragment:
+        raise UpdateError("无法确认 GitHub 最新正式发行的版本地址。")
+    version = match.group(1)
+    archive = f"{ARCHIVE_PREFIX}{version}-windows-x64.zip"
+    checksum_url = f"https://github.com/{REPOSITORY}/releases/download/v{version}/{archive}.sha256"
+    digest = _parse_checksum(_read_url(checksum_url, maximum=MAX_CHECKSUM_SIZE), archive)
+    return create_update_manifest(version, digest, "此发行尚无静态更新清单，已通过官方发行页与 SHA-256 附件确认版本。")
+
+
+def update_cache_path() -> Path:
+    return preferences.preferences_path().with_name("update-cache.json")
+
+
+def _load_update_cache(path: Path) -> dict:
+    try:
+        if path.stat().st_size > MAX_CACHE_SIZE:
+            return {}
+        stored = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+    return stored if isinstance(stored, dict) and stored.get("schema") == 1 else {}
+
+
+def _save_update_cache(path: Path, stored: dict) -> None:
+    temporary = None
+    try:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", dir=path.parent,
+                                         prefix=".update-", suffix=".tmp", delete=False) as output:
+            temporary = Path(output.name)
+            json.dump(stored, output, ensure_ascii=False)
+        os.replace(temporary, path)
+    except OSError:
+        pass
+    finally:
+        if temporary is not None:
+            try:
+                temporary.unlink(missing_ok=True)
+            except OSError:
+                pass
+
+
+def _cache_time(stored: dict, key: str, now: float, *, future: bool = False) -> float:
+    value = stored.get(key)
+    if (not isinstance(value, (int, float)) or isinstance(value, bool) or not math.isfinite(value)
+            or value < 0 or value > now + (24 * 60 * 60 if future else 300)):
+        return 0
+    return float(value)
+
+
+def automatic_update_due(*, cache_path: Path | None = None) -> bool:
+    now = time.time()
+    stored = _load_update_cache(cache_path or update_cache_path())
+    if _cache_time(stored, "retry_at", now, future=True) > now:
+        return False
+    checked = _cache_time(stored, "checked_at", now)
+    if checked and now - checked < AUTO_CHECK_INTERVAL:
+        try:
+            parse_update_manifest(stored.get("manifest"), "0.0.0")
+            return False
+        except UpdateError:
+            pass
+    return True
+
+
+def check_for_update(current_version: str, *, automatic: bool = False,
+                     cache_path: Path | None = None) -> ReleaseInfo | None:
+    _version_tuple(current_version)
+    path = cache_path or update_cache_path()
+    with _UPDATE_LOCK:
+        now = time.time()
+        stored = _load_update_cache(path)
+        checked = _cache_time(stored, "checked_at", now)
+        interval = AUTO_CHECK_INTERVAL if automatic else MANUAL_CACHE_INTERVAL
+        if checked and now - checked < interval:
+            try:
+                return parse_update_manifest(stored.get("manifest"), current_version)
+            except UpdateError:
+                pass
+        retry_at = _cache_time(stored, "retry_at", now, future=True)
+        if retry_at > now:
+            minutes = max(1, math.ceil((retry_at - now) / 60))
+            raise UpdateError(f"上次更新检查未成功，约 {minutes} 分钟后可重试。", retry_at=retry_at)
+        try:
+            manifest = _discover_release_manifest()
+            release = parse_update_manifest(manifest, current_version)
+        except UpdateError as exc:
+            failures = stored.get("failures", 0)
+            failures = min(failures + 1, 10) if type(failures) is int and failures >= 0 else 1
+            delay = min(3600, 60 * 2 ** (failures - 1))
+            server_retry = exc.retry_at if exc.retry_at and math.isfinite(exc.retry_at) else 0
+            stored.update(schema=1, failures=failures, retry_at=min(now + 86400, max(now + delay, server_retry)))
+            _save_update_cache(path, stored)
+            raise
+        _save_update_cache(path, {"schema": 1, "checked_at": now, "manifest": manifest, "failures": 0})
+        return release
 
 
 def _parse_checksum(payload: bytes, archive_name: str) -> str:
@@ -409,6 +605,8 @@ def download_and_stage_update(
             _read_url(release.checksum_url, maximum=MAX_CHECKSUM_SIZE),
             release.archive_name,
         )
+        if release.sha256 and checksum != release.sha256:
+            raise UpdateError("更新清单与 SHA-256 附件不一致，已拒绝安装。")
         _download_archive(release.archive_url, archive_path, checksum, progress)
         _extract_verified_archive(archive_path, stage_directory, release)
         keep_stage = True

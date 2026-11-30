@@ -91,7 +91,7 @@ try {
         }
         $target.Write($buffer, 0, $count)
         if ($ReportProgress) {
-            [Console]::Out.WriteLine('PROGRESS|{0}|{1}' -f $received, $length)
+            [Console]::Out.WriteLine(('PROGRESS|{0}|{1}' -f $received, $length))
             [Console]::Out.Flush()
         }
     }
@@ -99,13 +99,19 @@ try {
     $target.Dispose()
     $target = $null
 
-    [Console]::Out.WriteLine('COMPLETE|{0}|{1}|{2}' -f $received, $length, $response.ResponseUri.AbsoluteUri)
+    [Console]::Out.WriteLine(('COMPLETE|{0}|{1}|{2}' -f $received, $length, $response.ResponseUri.AbsoluteUri))
     [Console]::Out.Flush()
 }
 catch [System.Net.WebException] {
     $exception = $_.Exception
     if ($exception.Response -is [System.Net.HttpWebResponse]) {
-        [Console]::Out.WriteLine('ERROR|HTTP:{0}|' -f [int]$exception.Response.StatusCode)
+        $response = $exception.Response
+        $details = @{
+            remaining = $response.Headers['X-RateLimit-Remaining']
+            reset = $response.Headers['X-RateLimit-Reset']
+            retry_after = $response.Headers['Retry-After']
+        } | ConvertTo-Json -Compress
+        [Console]::Out.WriteLine(('ERROR|HTTP:{0}|{1}' -f [int]$response.StatusCode, $details))
     }
     elseif ($exception.Status -eq [System.Net.WebExceptionStatus]::TrustFailure -or
             $exception.Status -eq [System.Net.WebExceptionStatus]::SecureChannelFailure) {
@@ -131,7 +137,7 @@ catch [System.IO.InvalidDataException] {
     exit 2
 }
 catch {
-    [Console]::Out.WriteLine('ERROR|NETWORK|RequestFailed')
+    [Console]::Out.WriteLine('ERROR|INTERNAL|RequestFailed')
     [Console]::Out.Flush()
     exit 2
 }

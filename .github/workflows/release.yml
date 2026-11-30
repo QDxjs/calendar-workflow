@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: Existing version tag, for example v0.6.10
+        description: Existing version tag, for example v0.6.12
         required: true
         type: string
 
@@ -67,6 +67,8 @@ jobs:
           ./export_portable.ps1 -PackageDirectory ./dist/CalendarWorkflow -ArchivePath $archive
           $checksum = (Get-FileHash -LiteralPath $archive -Algorithm SHA256).Hash.ToLowerInvariant()
           "$checksum  $([IO.Path]::GetFileName($archive))" | Set-Content -LiteralPath "$archive.sha256" -Encoding utf8NoBOM
+          python tools/write_update_manifest.py --archive $archive --output dist/update.json --notes .github/release-notes.md
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Keep build artifacts if release upload needs retry
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
@@ -74,6 +76,7 @@ jobs:
           path: |
             dist/*.zip
             dist/*.sha256
+            dist/update.json
           retention-days: 7
           if-no-files-found: error
       - name: Publish GitHub Release
@@ -83,5 +86,7 @@ jobs:
         run: |
           $ErrorActionPreference = 'Stop'
           $archive = "dist/CalendarWorkflow-$($env:RELEASE_TAG.Substring(1))-windows-x64.zip"
-          gh release create $env:RELEASE_TAG $archive "$archive.sha256" --verify-tag --title "每日文学日历 $env:RELEASE_TAG" --notes-file .github/release-notes.md --generate-notes
+          gh release create $env:RELEASE_TAG $archive "$archive.sha256" dist/update.json --verify-tag --draft --title "每日文学日历 $env:RELEASE_TAG" --notes-file .github/release-notes.md --generate-notes
           if ($LASTEXITCODE -ne 0) { throw 'Release upload failed; an existing release is never overwritten automatically.' }
+          gh release edit $env:RELEASE_TAG --draft=false --latest
+          if ($LASTEXITCODE -ne 0) { throw 'Assets were uploaded to a draft release; publication must be retried manually.' }

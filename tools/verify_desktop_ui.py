@@ -19,9 +19,9 @@ sys.path.insert(0, str(ROOT))
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 sys.dont_write_bytecode = True
 
-from PySide6.QtCore import QPoint
+from PySide6.QtCore import QPoint, QTimer
 from PySide6.QtGui import QFont, QFontDatabase
-from PySide6.QtWidgets import QApplication
+from PySide6.QtWidgets import QApplication, QMessageBox
 
 from desktop import APP_STYLE, CalendarWindow
 from calendar_models import PreviewCompleted
@@ -29,6 +29,7 @@ from calendar_preview import run_preview_job
 from generate import APP_VERSION
 from preview_dialogs import BatchPreviewDialog
 from quote_picker_dialog import QuotePickerDialog
+from update_service import create_update_manifest, parse_update_manifest
 
 
 def main() -> None:
@@ -82,6 +83,15 @@ def main() -> None:
                             "device_pixel_ratio": window.devicePixelRatioF(),
                             "scroll_max": window.scroll_area.verticalScrollBar().maximum(),
                         })
+                window.scroll_area.ensureWidgetVisible(window.auto_update_checkbox)
+                app.processEvents()
+                position = window.auto_update_checkbox.mapTo(window.scroll_area.viewport(), QPoint())
+                if (position.x() < 0 or position.y() < 0
+                        or position.x() + window.auto_update_checkbox.width() > window.scroll_area.viewport().width()
+                        or position.y() + window.auto_update_checkbox.height() > window.scroll_area.viewport().height()):
+                    raise RuntimeError("Automatic update preference is clipped or cannot be reached.")
+                window.grab().save(str(args.output / "update-settings.png"))
+                captures.append({"image": "update-settings.png", "scenario": "automatic update preference"})
                 window.period.grab().save(str(args.output / "dropdown.png"))
                 window.period.setEnabled(False)
                 window.period.grab().save(str(args.output / "dropdown-disabled.png"))
@@ -152,8 +162,37 @@ def main() -> None:
                 finally:
                     batch_dialog.reject()
                     batch_dialog.deleteLater()
+                prompt_errors = []
+
+                def capture_update_prompt():
+                    prompt = app.activeModalWidget()
+                    try:
+                        if not isinstance(prompt, QMessageBox):
+                            raise RuntimeError("Update notification dialog was not shown.")
+                        for button in prompt.buttons():
+                            position = button.mapTo(prompt, QPoint())
+                            if (position.x() < 0 or position.y() < 0
+                                    or position.x() + button.width() > prompt.width()
+                                    or position.y() + button.height() > prompt.height()):
+                                raise RuntimeError(f"Update action clipped: {button.text()}")
+                        if not prompt.grab().save(str(args.output / "update-prompt.png")):
+                            raise RuntimeError("Could not save update notification screenshot.")
+                    except RuntimeError as exc:
+                        prompt_errors.append(str(exc))
+                    finally:
+                        if isinstance(prompt, QMessageBox):
+                            prompt.done(QMessageBox.StandardButton.No)
+
+                release = parse_update_manifest(create_update_manifest("9.0.0", "a" * 64, "界面验收示例，不代表线上发行版本。"), APP_VERSION)
+                QTimer.singleShot(100, capture_update_prompt)
+                window._show_update_prompt(release)
+                if prompt_errors:
+                    raise RuntimeError("; ".join(prompt_errors))
+                captures.append({"image": "update-prompt.png", "scenario": "simulated v9.0.0 update"})
             finally:
                 window.poll_timer.stop()
+                window.update_poll_timer.stop()
+                window.auto_update_timer.stop()
                 window.close()
                 window.deleteLater()
                 app.processEvents()

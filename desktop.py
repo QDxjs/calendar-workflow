@@ -56,6 +56,8 @@ from periods import dates_between, dates_in_iso_week, dates_in_month, dates_in_y
 from preferences import (
     load_creator_preferences, load_output_directory, preferences_warning,
     save_creator_preferences, save_output_directory,
+    load_update_preferences, save_auto_check_updates, save_skipped_update_version,
+    record_update_notification, update_notification_due,
 )
 from history_dialog import HistoryDialog
 from preview_dialogs import BatchPreviewDialog, LayoutChooserDialog
@@ -177,6 +179,7 @@ class SettingsError(ValueError):
 class _UpdateCheckResult:
     release: ReleaseInfo | None = None
     error: str | None = None
+    automatic: bool = False
 
 
 @dataclass(frozen=True)
@@ -225,7 +228,10 @@ class CalendarWindow(QMainWindow):
         self.running = False
         self.closing = False
         self.update_busy = False
+        self.update_background = False
         self.update_installing = False
+        self._pending_auto_release: ReleaseInfo | None = None
+        self._notification_fallback_versions: set[str] = set()
         self.latest_output_dir: Path | None = None
         self.events: queue.Queue[GenerationEvent] = queue.Queue()
         self.update_events: queue.Queue[object] = queue.Queue()
@@ -283,6 +289,12 @@ class CalendarWindow(QMainWindow):
         self.update_poll_timer.setInterval(100)
         self.update_poll_timer.timeout.connect(self._poll_updates)
         self.update_poll_timer.start()
+        self.auto_update_timer = QTimer(self)
+        self.auto_update_timer.setInterval(60 * 60 * 1000)
+        self.auto_update_timer.timeout.connect(self._check_automatic_updates)
+        if packaged and smoke_output is None:
+            self.auto_update_timer.start()
+            QTimer.singleShot(10000, self._check_automatic_updates)
         if smoke_output is not None:
             QTimer.singleShot(250, self._smoke)
 
@@ -498,6 +510,11 @@ class CalendarWindow(QMainWindow):
         self.settings_warning = _error_label()
         self._show_error(self.settings_warning, self._preferences_warning)
         layout.addWidget(self.settings_warning)
+        self.auto_update_checkbox = QCheckBox("启动时自动检查更新")
+        self.auto_update_checkbox.setToolTip("后台最多每日联网检查一次；发现新版后提醒，由你确认下载和安装。可随时手动检查。")
+        self.auto_update_checkbox.setChecked(load_update_preferences()[0])
+        self.auto_update_checkbox.toggled.connect(self._save_update_preference)
+        layout.addWidget(self.auto_update_checkbox)
         return card
 
     def _summary_card(self) -> QWidget:
@@ -765,7 +782,7 @@ class CalendarWindow(QMainWindow):
             widget.style().polish(widget)
 
     def _sync_controls(self) -> None:
-        busy = self.running or self.update_busy
+        busy = self.running or (self.update_busy and not self.update_background)
         editable = not busy
         for widget in (
             self.period, self.start, self.end, self.layout_choice, self.seed,
@@ -788,8 +805,8 @@ class CalendarWindow(QMainWindow):
         self.reroll_button.setToolTip("固定种子会复现相同结果；清空种子后可重抽。" if fixed_seed else "重新抽选整批；后续预览和导出沿用新结果。")
         self.replay_button.setEnabled(editable and not self._output_error)
         self.cancel_button.setEnabled(self.running and not self.cancel_event.is_set())
-        self.preview_button.setEnabled(not self.update_busy and self.latest_output_dir is not None)
-        self.update_button.setEnabled(editable)
+        self.preview_button.setEnabled(not (self.update_busy and not self.update_background) and self.latest_output_dir is not None)
+        self.update_button.setEnabled(not self.running and not self.update_busy)
         self.open_folder_button.setEnabled(editable and self.latest_output_dir is not None)
         self.open_folder_button.setToolTip(
             f"打开最近一次成功生成的批次：{self.latest_output_dir}"
@@ -1031,25 +1048,43 @@ class CalendarWindow(QMainWindow):
         finally:
             dialog.deleteLater()
 
-    def _check_updates(self) -> None:
-        if self.running or self.update_busy:
+    def _save_update_preference(self, enabled: bool) -> None:
+        if not enabled:
+            self._pending_auto_release = None
+        try:
+            save_auto_check_updates(enabled)
+        except OSError as exc:
+            self._show_error(self.settings_warning, f"本次设置已生效；无法保存自动更新偏好：{exc}")
+
+    def _check_automatic_updates(self) -> None:
+        if (self.closing or self.smoke_output is not None or not getattr(sys, "frozen", False)
+                or not self.auto_update_checkbox.isChecked()):
+            return
+        self._check_updates(automatic=True)
+
+    def _check_updates(self, *, automatic: bool = False) -> None:
+        if (self.running and not automatic) or self.update_busy or self.closing:
             return
         if not getattr(sys, "frozen", False):
-            QMessageBox.information(
-                self, "检查更新", "自动更新适用于 GitHub 发布的 Windows 便携版。源码运行请查看项目的 GitHub Releases。",
-            )
+            if not automatic:
+                QMessageBox.information(
+                    self, "检查更新", "自动更新适用于 GitHub 发布的 Windows 便携版。源码运行请查看项目的 GitHub Releases。",
+                )
             return
         self.update_busy = True
+        self.update_background = automatic
+        if not automatic:
+            self._pending_auto_release = None
         self.update_button.setText("正在检查…")
         self.statusBar().showMessage("正在连接 GitHub 检查更新…")
         self._sync_controls()
 
         def check() -> None:
             try:
-                release = check_for_update(APP_VERSION)
-                self.update_events.put(_UpdateCheckResult(release=release))
+                release = check_for_update(APP_VERSION, automatic=automatic)
+                self.update_events.put(_UpdateCheckResult(release=release, automatic=automatic))
             except Exception as exc:
-                self.update_events.put(_UpdateCheckResult(error=str(exc)))
+                self.update_events.put(_UpdateCheckResult(error=str(exc), automatic=automatic))
 
         threading.Thread(target=check, daemon=True).start()
 
@@ -1072,9 +1107,58 @@ class CalendarWindow(QMainWindow):
 
     def _finish_update(self, message: str) -> None:
         self.update_busy = False
+        self.update_background = False
         self.update_button.setText("检查更新")
         self._sync_controls()
         self.statusBar().showMessage(message, 8000)
+
+    def _show_update_prompt(self, release: ReleaseInfo) -> None:
+        self.update_busy = True
+        self.update_background = False
+        self._sync_controls()
+        try:
+            record_update_notification(release.version)
+        except OSError:
+            self._notification_fallback_versions.add(release.version)
+        prompt = QMessageBox(self)
+        prompt.setWindowTitle("发现新版本")
+        prompt.setIcon(QMessageBox.Icon.Information)
+        prompt.setTextFormat(Qt.TextFormat.PlainText)
+        prompt.setText(f"发现新版本 v{release.version}（当前版本 v{APP_VERSION}）。")
+        prompt.setInformativeText("下载后将校验更新包；确认安装时程序会关闭并自动重启。日历数据会保留。")
+        prompt.setDetailedText(release.notes or "此版本没有附带发行说明。")
+        prompt.setStandardButtons(QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No)
+        prompt.button(QMessageBox.StandardButton.Yes).setText("下载并安装")
+        prompt.button(QMessageBox.StandardButton.No).setText("稍后")
+        prompt.setDefaultButton(QMessageBox.StandardButton.No)
+        skip_button = prompt.addButton("跳过此版本", QMessageBox.ButtonRole.ActionRole)
+        try:
+            result = prompt.exec()
+            if prompt.clickedButton() == skip_button:
+                try:
+                    save_skipped_update_version(release.version)
+                except OSError as exc:
+                    self._show_error(self.settings_warning, f"无法记住跳过版本：{exc}")
+                self._finish_update(f"已跳过 v{release.version}，仍可手动检查")
+            elif result == QMessageBox.StandardButton.Yes:
+                self._start_update_download(release)
+            else:
+                self._finish_update("已暂缓更新；可随时手动检查")
+        finally:
+            prompt.deleteLater()
+
+    def _notify_pending_update(self) -> None:
+        release = self._pending_auto_release
+        if (release is None or self.running or self.update_busy or self.closing or self.isMinimized()
+                or not self.isVisible() or not self.isActiveWindow()
+                or QApplication.activeModalWidget() is not None):
+            return
+        self._pending_auto_release = None
+        if (not self.auto_update_checkbox.isChecked()
+                or release.version in self._notification_fallback_versions
+                or not update_notification_due(release.version)):
+            return
+        self._show_update_prompt(release)
 
     def _poll_updates(self) -> None:
         try:
@@ -1095,29 +1179,22 @@ class CalendarWindow(QMainWindow):
 
                 if isinstance(event, _UpdateCheckResult):
                     if event.error is not None:
-                        self._finish_update("更新检查失败")
-                        QMessageBox.warning(self, "检查更新失败", event.error)
+                        self._finish_update("后台更新检查未完成；稍后自动重试" if event.automatic else "更新检查失败")
+                        if not event.automatic:
+                            QMessageBox.warning(self, "检查更新失败", event.error)
                         continue
                     if event.release is None:
                         self._finish_update(f"当前已是最新版本 v{APP_VERSION}")
-                        QMessageBox.information(self, "检查更新", f"当前已是最新版本 v{APP_VERSION}。")
+                        if not event.automatic:
+                            QMessageBox.information(self, "检查更新", f"当前已是最新版本 v{APP_VERSION}。")
                         continue
 
                     release = event.release
-                    prompt = QMessageBox(self)
-                    prompt.setWindowTitle("发现新版本")
-                    prompt.setIcon(QMessageBox.Icon.Information)
-                    prompt.setTextFormat(Qt.TextFormat.PlainText)
-                    prompt.setText(f"发现新版本 v{release.version}（当前版本 v{APP_VERSION}）。")
-                    prompt.setInformativeText("下载后将校验更新包；确认安装时程序会关闭并自动重启。日历数据会保留。")
-                    prompt.setDetailedText(release.notes or "此版本没有附带发行说明。")
-                    prompt.setStandardButtons(QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No)
-                    prompt.button(QMessageBox.StandardButton.Yes).setText("下载并安装")
-                    prompt.button(QMessageBox.StandardButton.No).setText("稍后")
-                    if prompt.exec() == QMessageBox.StandardButton.Yes:
-                        self._start_update_download(release)
+                    if event.automatic:
+                        self._finish_update(f"发现新版本 v{release.version}")
+                        self._pending_auto_release = release
                     else:
-                        self._finish_update("已取消更新")
+                        self._show_update_prompt(release)
                     continue
 
                 if isinstance(event, _UpdateDownloadResult):
@@ -1141,6 +1218,7 @@ class CalendarWindow(QMainWindow):
                     QTimer.singleShot(0, self.close)
         except queue.Empty:
             pass
+        self._notify_pending_update()
 
     def _open_output(self) -> None:
         if self.running or self.latest_output_dir is None:
@@ -1547,10 +1625,11 @@ class CalendarWindow(QMainWindow):
             self._cancel()
             event.ignore()
             return
-        if self.update_busy and not self.update_installing:
+        if self.update_busy and not self.update_background and not self.update_installing:
             self.statusBar().showMessage("更新仍在检查或下载；完成后即可关闭。")
             event.ignore()
             return
+        self.closing = True
         event.accept()
 
 
@@ -1580,6 +1659,7 @@ def run(*, smoke_output: Path | None = None, smoke_year: bool = False,
     exit_code = window.exit_code
     window.poll_timer.stop()
     window.update_poll_timer.stop()
+    window.auto_update_timer.stop()
     window.close()
     window.deleteLater()
     app.processEvents()

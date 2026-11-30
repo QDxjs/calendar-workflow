@@ -1,9 +1,15 @@
-## 每日文学日历 v0.6.10
+## 每日文学日历 v0.6.12
 
-0.6.10 修复 Windows 下 GitHub 更新检查与下载的 HTTPS 证书链验证，并继续使用 Windows 系统信任库；系统信任的 HTTPS 代理和缺失的中间证书可正常处理，未受信任的证书仍会被拒绝。
+0.6.12 补齐自动更新提醒：Windows 便携版启动 10 秒后后台检查，可关闭；发现新版可选下载并安装、稍后或跳过此版本。自动检查不阻碍日历生成，离线失败不弹窗，生成或其他对话框期间延后提醒。
+
+版本发现改用官方 Release 静态 `update.json` 并兼容旧版发行，全程不调用 GitHub REST API。成功结果后台复用 24 小时、手动复用 60 秒；失败退避并遵守重试时间。更新包继续验证 SHA-256、包内清单和版本，用户确认后才下载安装，保留数据与回滚。
+
+0.6.11 修复更新请求已成功却提示“无法连接 GitHub”的问题：PowerShell 传输脚本在格式化下载进度与完成状态时缺少括号，异常被误报为网络故障。新增实际 PowerShell 与本地 HTTP 服务的回归检查，并继续保留 Windows 系统证书验证和代理设置。
+
+若旧版已无法完成更新检查，首次换用修复版需手动下载并完整解压新包，保留原目录及 `calendar_runs/`。
 
 0.6.9 为 Windows 便携版增加手动检查更新、下载进度和确认后安装。程序会核对 GitHub Release 标签、固定附件名、SHA-256 和 ZIP 内容清单，拒绝路径越界及特殊文件；独立安装进程等待旧程序退出，保留 `calendar_runs/`，安装或重启失败时回滚旧版。
 
 此前 0.6.3–0.6.8 增加个人署名、多版式与按日张数、语录搜索挑选和整批预览，并修复搜索框回车行为。完整说明见 [CHANGELOG.md](https://github.com/QDxjs/calendar-workflow/blob/main/CHANGELOG.md)。
 
-Windows x64 用户下载 `CalendarWorkflow-0.6.10-windows-x64.zip`，完整解压后运行 `CalendarWorkflow.exe`。包内附 ZIP 的 SHA-256 校验文件与第三方许可资料。生成日历仍可离线使用；检查或安装更新需要网络及程序目录写入权限。
+Windows x64 用户下载 `CalendarWorkflow-0.6.12-windows-x64.zip`，完整解压后运行 `CalendarWorkflow.exe`。发行附件同时提供 ZIP 的 SHA-256 校验文件与静态 `update.json`，包内保留第三方许可资料。生成日历仍可离线使用；检查或安装更新需要网络及程序目录写入权限。

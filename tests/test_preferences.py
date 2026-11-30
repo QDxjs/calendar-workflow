@@ -77,3 +77,25 @@ class PreferencesTests(unittest.TestCase):
         self.assertEqual(preferences.load_creator_preferences(), (False, "小林 · 2027"))
         preferences.save_output_directory(self.root / "out")
         self.assertEqual(preferences.load_creator_preferences(), (False, "小林 · 2027"))
+
+    def test_update_settings_persist_without_changing_output_and_creator(self):
+        self.assertEqual(preferences.load_update_preferences(), (True, ""))
+        preferences.save_output_directory(self.root)
+        preferences.save_creator_preferences(True, "署名")
+        preferences.save_auto_check_updates(False)
+        preferences.save_skipped_update_version("0.6.12")
+        self.assertEqual(preferences.load_update_preferences(), (False, "0.6.12"))
+        self.assertEqual(preferences.load_output_directory(self.root / "other"), self.root)
+        self.assertEqual(preferences.load_creator_preferences(), (True, "署名"))
+
+    def test_notification_is_snoozed_for_one_day_and_skipped_per_version(self):
+        with patch("preferences.time.time", return_value=1800000000) as clock:
+            self.assertTrue(preferences.update_notification_due("0.6.12"))
+            preferences.record_update_notification("0.6.12")
+            self.assertFalse(preferences.update_notification_due("0.6.12"))
+            self.assertTrue(preferences.update_notification_due("0.6.13"))
+            clock.return_value += 24 * 60 * 60
+            self.assertTrue(preferences.update_notification_due("0.6.12"))
+            preferences.save_skipped_update_version("0.6.12")
+            self.assertFalse(preferences.update_notification_due("0.6.12"))
+            self.assertTrue(preferences.update_notification_due("0.6.13"))
