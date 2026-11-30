@@ -1,6 +1,6 @@
 # Windows 便携版构建与发布
 
-当前源码版本为 **0.6.14**，新增 2244 × 2804 高清图片与高 DPI 桌面预览，并包含 0.6.13 的界面布局改进；验证及发布记录见 `docs/validation_v0.6.14.md`。正式发行使用与版本一致的 `v0.6.14` 标签，先等待源码 CI 通过，再由标签工作流构建和发布。普通用户通过 [Releases](https://github.com/QDxjs/calendar-workflow/releases) 下载已经发布的 `CalendarWorkflow-版本号-windows-x64.zip`。完整解包后双击 `CalendarWorkflow.exe`；不要单独复制 EXE。
+当前源码及最新正式发行版本为 **0.6.14**，新增 2244 × 2804 高清图片与高 DPI 桌面预览，并包含 0.6.13 的界面布局改进。[v0.6.14](https://github.com/QDxjs/calendar-workflow/releases/tag/v0.6.14) 已在源码 CI 与标签构建通过后公开；验证及发布记录见 `docs/validation_v0.6.14.md`。普通用户通过 [Releases](https://github.com/QDxjs/calendar-workflow/releases) 下载已经发布的 `CalendarWorkflow-版本号-windows-x64.zip`。完整解包后双击 `CalendarWorkflow.exe`；不要单独复制 EXE。
 
 ## 推荐：由 GitHub Actions 发布
 

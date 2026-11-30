@@ -24,7 +24,7 @@
 - SHA-256：`8b6188d43826036db435e82fed024a1b4ad0ae04028c1af32f5d6a2570f77621`。
 - 测试用临时程序由构建脚本退出并清理；未关闭已存在的旧版用户窗口，未替换旧版目录或远程发行文件。
 
-本机检查不等同于在实体手机、其他操作系统或真实跨显示器移动场景下逐一人工验收；本次未执行远程 CI 或 GitHub 发布。
+本机检查不等同于在实体手机、其他操作系统或真实跨显示器移动场景下逐一人工验收。以上为发布前的本地验证，正式 CI 与 GitHub 发布结果见后文。
 
 ## GitHub 同步准备
 
@@ -32,3 +32,18 @@
 - 更新 `.github/release-notes.md`、README 功能与版本说明，以及正式发行交接说明；0.6.13 的界面改进随 0.6.14 一并同步。
 - 使用独立偏好目录重新渲染全部七张实际 README 图片；高清单页为 2244 × 2804，首张预览与正式导出 PNG 字节一致。实际查看主窗口和首张预览截图，使用通用目录及演示语料。
 - 正式 ZIP 由版本标签触发 GitHub Actions 在 Python 3.12 下重新构建；上述本地 ZIP 的大小和哈希仅对应本机 Python 3.10 构建，不作为正式附件的校验值。
+
+## 正式 CI 与 GitHub Release
+
+- 源码提交：[839b33e](https://github.com/QDxjs/calendar-workflow/commit/839b33e898686ff596eaed0886511d1d08cc068e)。[源码 CI](https://github.com/QDxjs/calendar-workflow/actions/runs/46411121059) 的 Windows / Python 3.10 与 3.12 两个任务均通过，覆盖公开文件、完整回归、桌面流程、离线 Chromium、全语料九版式和四种 Qt 缩放检查。
+- 标签 `v0.6.14` 指向上述提交。[正式发布工作流](https://github.com/QDxjs/calendar-workflow/actions/runs/46412172648) 成功，在 Windows Server 2025 / Python 3.12.10 下通过 189 项回归，构建后通过 306 项包文件 SHA-256 校验及 366 页全年验收，PNG 为 2244 × 2804。
+- [v0.6.14 Release](https://github.com/QDxjs/calendar-workflow/releases/tag/v0.6.14) 已作为最新正式版公开，包含 `CalendarWorkflow-0.6.14-windows-x64.zip`、同名 `.sha256` 和 `update.json`；非草稿、非预发行。
+- 正式 ZIP 为 52,800,027 字节，SHA-256：`53147d61a78307bd3360eb34c2484df67773b927715bb65ffbed2f9fe7c1af3b`。该校验值来自正式构建与公开附件元数据，与上文本机 Python 3.10 构建不同。
+
+## 公开附件与更新入口复核
+
+- 实际下载正式 ZIP、`.sha256` 和 `update.json`，重新计算归档哈希；三个附件的版本、固定文件名和 SHA-256 一致，大小为 52,800,027 字节。最初 GitHub CLI 下载连接停滞，改用应用的 Windows HTTPS 传输组件后完整下载成功。
+- 使用应用更新流程安全解压公开 ZIP，实际运行公开包的 `--verify-package`，306 个文件全部通过；内部版本为 0.6.14。
+- 将实际传输定位到公开包内的 `_internal/tools/update_transport.ps1`，以独立空缓存运行真实更新检查。`releases/latest/download/update.json` 成功返回 0.6.14；以 0.6.12 检查能发现新版，以 0.6.14 检查返回无新版。后续两次缓存复查未新增网络请求，全流程仅访问静态清单，不调用 GitHub REST API。
+- 在本机 Windows 10 x64 运行公开 EXE 的 `--verify-portable --full-year`：移除系统 Python 路径、清除 Python 环境覆盖，并使用独立临时目录与偏好目录。内嵌 Python 3.12.10 通过 306 项包校验、366 页 2244 × 2804 高清生成、九版式示意、预览/导出一致性、清单恢复、取消重试、历史、手写和随机制作；测试进程已正常退出。
+- 本次没有对用户现有程序目录执行覆盖安装或重启，不将上述检查记为用户安装已升级。

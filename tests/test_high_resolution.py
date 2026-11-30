@@ -90,6 +90,7 @@ class HighResolutionTests(unittest.TestCase):
             dialog.reject()
             dialog.deleteLater()
             parent.deleteLater()
+
     def test_quote_picker_reports_and_displays_the_actual_hd_image(self):
         parent = QWidget()
         quotes = [{"quote": "测试高清日历。", "source": "测试出处", "quote_id": "hd-test"}]
