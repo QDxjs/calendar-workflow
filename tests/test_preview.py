@@ -6,6 +6,7 @@ from datetime import date
 from functools import partial
 from pathlib import Path
 import queue
+import struct
 import tempfile
 import threading
 import unittest
@@ -84,6 +85,7 @@ class PreviewTests(unittest.TestCase):
                 basename = f"{page.target_date.isoformat()}_layout-{page.layout}"
                 self.assertEqual(svg_bytes, (batch / "svg" / f"{basename}.svg").read_bytes())
                 self.assertIsInstance(png_bytes, bytes)
+                self.assertEqual(struct.unpack_from(">II", png_bytes, 16), (2244, 2804))
                 self.assertEqual(png_bytes, (batch / "png" / f"{basename}.png").read_bytes())
 
     def test_cancel_after_render_cleans_up_without_completing(self) -> None:

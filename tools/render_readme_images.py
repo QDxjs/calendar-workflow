@@ -23,7 +23,7 @@ from PySide6.QtWidgets import QApplication, QWidget
 from calendar_models import PreviewCompleted
 from calendar_preview import run_preview_job
 from desktop import APP_STYLE, CalendarWindow
-from generate import APP_VERSION, LAYOUT_LABELS, prepare_pages, write_batch
+from generate import APP_VERSION, LAYOUT_LABELS, PNG_HEIGHT, PNG_WIDTH, prepare_pages, write_batch
 from preview_dialogs import FirstPageDialog
 from quote_import_dialog import QuotePreviewDialog
 from quote_library import inspect_quotes
@@ -108,7 +108,7 @@ def main() -> None:
             layout: QImage(str(batch / "png" / f"2027-01-01_layout-{layout}.png"))
             for layout in LAYOUT_LABELS
         }
-        if any(image.isNull() or (image.width(), image.height()) != (1122, 1402)
+        if any(image.isNull() or (image.width(), image.height()) != (PNG_WIDTH, PNG_HEIGHT)
                for image in source_images.values()):
             raise RuntimeError("Generated calendar dimensions are unexpected")
         montage(source_images, "calendar-examples.png", "ACD", 3, 500)

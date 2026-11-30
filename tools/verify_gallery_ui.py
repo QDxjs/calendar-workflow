@@ -114,8 +114,14 @@ def main():
         check(page, 'document.querySelector(".source").textContent===""', 'Empty manual attribution not preserved.')
         check(page, '[...document.querySelectorAll(".card")][1].querySelector(".quote").textContent===""', 'Blank card gained placeholder text.')
         check(page, '!document.querySelector(".card script")', 'Manual text became executable markup.')
+        wait_for(page, 'document.querySelector(".preview img").naturalWidth===2244&&'
+                       'document.querySelector(".preview img").naturalHeight===2804',
+                 'Gallery preview did not load the 2x image.')
         js('document.querySelector(".preview").click()')
         check(page, 'document.getElementById("viewer").open', 'Lightbox did not open.')
+        wait_for(page, 'document.getElementById("viewer-image").naturalWidth===2244&&'
+                       'document.getElementById("viewer-image").naturalHeight===2804',
+                 'Lightbox did not load the full-resolution 2x image.')
         check(page, f'document.getElementById("viewer-caption").textContent==={manual_json}', 'Lightbox manual content or escaping changed.')
         check(page, 'getComputedStyle(document.querySelector(".quote")).whiteSpace==="pre-wrap"', 'Manual visual line breaks collapsed.')
         if args.screenshots:
@@ -200,6 +206,29 @@ def main():
               'Filtered variant points to another page.')
         check(page, 'document.getElementById("viewer-prev").disabled&&document.getElementById("viewer-next").disabled',
               'Filtered variant navigation escaped the result set.')
+        js('document.getElementById("viewer").close();document.getElementById("search").value="";'
+           'document.getElementById("search").dispatchEvent(new Event("input"))')
+        for width in (1000, 640, 390, 320):
+            view.resize(width, 640)
+            wait = QEventLoop()
+            QTimer.singleShot(150, wait.quit)
+            wait.exec()
+            check(page, 'document.documentElement.scrollWidth<=innerWidth',
+                  f'Gallery overflows horizontally at {width}px.')
+            if args.screenshots:
+                view.grab().save(str(args.screenshots / f'gallery-{width}.png'))
+            js('document.querySelector(".preview").click()')
+            check(page, '[...document.querySelectorAll(".viewer-controls button,.viewer-controls a")].every(element=>{'
+                  'const box=element.getBoundingClientRect();return box.left>=0&&box.right<=innerWidth;})',
+                  f'Lightbox actions clipped at {width}px.')
+            check(page, 'document.getElementById("viewer-stage").clientHeight>=100',
+                  f'Lightbox controls consume the image viewport at {width}px.')
+            if args.screenshots:
+                wait = QEventLoop()
+                QTimer.singleShot(150, wait.quit)
+                wait.exec()
+                view.grab().save(str(args.screenshots / f'gallery-viewer-{width}.png'))
+            js('document.getElementById("viewer").close()')
         if interceptor.remote:
             raise AssertionError('Variant gallery attempted network access.')
         print('Offline Chromium gallery passed: navigation, keyboard/Escape, focus, zoom, year-month filters, downloads, zero results, broken images and same-date/layout variants.')

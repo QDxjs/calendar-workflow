@@ -18,7 +18,7 @@ import time
 import xml.etree.ElementTree as ET
 
 from calendar_models import BatchCancelled
-from generate import APP_VERSION, LAYOUT_LABELS, prepare_replay, validate_png, write_batch
+from generate import APP_VERSION, LAYOUT_LABELS, PNG_HEIGHT, PNG_WIDTH, prepare_replay, validate_png, write_batch
 from quote_library import QUOTE_CATEGORIES, QUOTE_DIRECTORY, builtin_quotes, display_attribution, normalize_quote_key
 from batch_history import run_history_scan, scan_history
 
@@ -133,7 +133,8 @@ def verify_output(root: Path, *, full_year: bool) -> int:
 
 
 def report_output_success(count: int) -> None:
-    print(f"Portable desktop acceptance passed: {count} pages, SVG/PNG (1122 x 1402), manifest and preview links.", flush=True)
+    print(f"Portable desktop acceptance passed: {count} pages, SVG (1122 x 1402), "
+          f"PNG ({PNG_WIDTH} x {PNG_HEIGHT}), manifest and preview links.", flush=True)
 
 
 def check_output(output: Path, *, full_year: bool) -> int:

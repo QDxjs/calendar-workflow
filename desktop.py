@@ -78,10 +78,10 @@ QWidget {
 }
 QMainWindow, QWidget#page, QScrollArea, QWidget#scrollContent { background: #f4f6fa; }
 QLabel#pageTitle { color: #191d2d; font-size: 24px; font-weight: 700; }
-QLabel#pageSubtitle { color: #777e90; font-size: 13px; }
+QLabel#pageSubtitle { color: #667085; font-size: 13px; }
 QFrame#card { background: white; border: 1px solid #e8eaf1; border-radius: 15px; }
 QLabel#sectionTitle { color: #222638; font-size: 15px; font-weight: 700; }
-QLabel#sectionHint { color: #8a90a1; font-size: 11px; }
+QLabel#sectionHint { color: #697185; font-size: 12px; }
 QLabel#fieldLabel { color: #555b6d; font-size: 12px; font-weight: 600; }
 QLineEdit, QComboBox {
     color: #24283a; background: #fbfcfe; border: 1px solid #dfe3ec; border-radius: 8px;
@@ -108,8 +108,9 @@ QPushButton {
     padding: 9px 12px; font-weight: 600;
 }
 QPushButton:hover { background: #f7f6ff; border-color: #bcb1f5; }
+QPushButton:focus, QToolButton:focus { border-color: #8069eb; }
 QPushButton:disabled { color: #a9adba; background: #f3f4f7; border-color: #eceef2; }
-QPushButton#primaryButton { color: white; background: #7054e8; border: 1px solid #7054e8; padding: 12px 18px; font-size: 14px; }
+QPushButton#primaryButton { color: white; background: #7054e8; border: 1px solid #7054e8; padding: 9px 18px; font-size: 14px; }
 QPushButton#primaryButton:hover { background: #6044d7; border-color: #6044d7; }
 QPushButton#primaryButton:disabled { color: #a9adba; background: #f3f4f7; border-color: #eceef2; }
 QPushButton#quietButton { color: #666b7b; background: transparent; border-color: transparent; }
@@ -119,10 +120,11 @@ QToolButton:hover, QToolButton:checked { background: #f4f1ff; border-color: #806
 QToolButton:disabled { color: #a9adba; background: #f3f4f7; }
 QFrame#quotePanel { background: #f7f6ff; border: 1px solid #ebe7ff; border-radius: 10px; }
 QLabel#quoteTitle { color: #393250; font-weight: 700; }
-QLabel#muted { color: #82889a; }
+QLabel#muted { color: #667085; }
+QFrame#summaryPanel { background: #f7f8fc; border: 1px solid #eceef4; border-radius: 11px; }
 QLabel#statValue { color: #24283a; font-size: 18px; font-weight: 700; }
-QLabel#statLabel { color: #898fa0; font-size: 11px; }
-QLabel#status { color: #777e90; font-size: 12px; }
+QLabel#statLabel { color: #697185; font-size: 12px; }
+QLabel#status { color: #667085; font-size: 12px; }
 QLabel#status[status="error"] { color: #bd3a4a; }
 QLabel#fieldError { color: #bd3a4a; font-size: 12px; }
 QProgressBar { background: #eceef4; border: none; border-radius: 4px; height: 8px; text-align: center; }
@@ -140,6 +142,7 @@ QTextBrowser { background: white; border: 1px solid #e4e7ef; border-radius: 8px;
 
 def _label(text: str, object_name: str | None = None) -> QLabel:
     label = QLabel(text)
+    label.setTextFormat(Qt.TextFormat.PlainText)
     if object_name:
         label.setObjectName(object_name)
     return label
@@ -357,8 +360,28 @@ class CalendarWindow(QMainWindow):
         self.scroll_area = scroll
         scroll.viewport().installEventFilter(self)
         self.setCentralWidget(page)
+        tab_order = (
+            self.history_button, self.update_button, self.open_folder_button,
+            self.period, self.start, self.end, self.generation_mode, self.quantity,
+            self.layout_choice.random_checkbox, self.layout_choice.all_button,
+            *self.layout_choice.checkboxes.values(), self.seed, self.layouts_button,
+            self.creator_checkbox, self.creator_input, self.output_path,
+            self.browse_button, self.default_folder_button, self.auto_update_checkbox,
+            self.content_panel.selector, self.content_panel.pick_button,
+            self.content_panel.auto_button, self.import_button, self.reset_button,
+            self.content_panel.quote_edit, self.content_panel.source_edit,
+            self.content_panel.clear_button, self.sample_button, self.reroll_button,
+            self.replay_button, self.generate_button, self.preview_button, self.cancel_button,
+        )
+        for current, following in zip(tab_order, tab_order[1:]):
+            QWidget.setTabOrder(current, following)
         self.statusBar().setSizeGripEnabled(False)
-        self.statusBar().showMessage("离线可用 · 内容仅保存在本机")
+        # Task status already lives in the action bar. Reserve this strip for
+        # transient update messages instead of repeating the idle status.
+        self.statusBar().setVisible(False)
+        self.statusBar().messageChanged.connect(
+            lambda message: self.statusBar().setVisible(bool(message))
+        )
 
     def resizeEvent(self, event: object) -> None:
         super().resizeEvent(event)
@@ -388,6 +411,16 @@ class CalendarWindow(QMainWindow):
         )
         if self.header_layout.direction() != header_direction:
             self.header_layout.setDirection(header_direction)
+        compact = content_width < 800
+        self.sample_status.setVisible(not compact)
+        self.action_groups.setDirection(
+            QBoxLayout.Direction.TopToBottom if content_width < 620 else QBoxLayout.Direction.LeftToRight
+        )
+        self.dates_row.setDirection(
+            QBoxLayout.Direction.TopToBottom
+            if self.end_wrap.isVisible() and self.settings_card.width() < 520
+            else QBoxLayout.Direction.LeftToRight
+        )
 
     def _settings_card(self) -> QWidget:
         card = _card()
@@ -403,7 +436,8 @@ class CalendarWindow(QMainWindow):
         self.period.currentTextChanged.connect(self._update_fields)
         self.period.currentTextChanged.connect(self._refresh_summary)
 
-        dates_row = QHBoxLayout()
+        dates_row = QBoxLayout(QBoxLayout.Direction.LeftToRight)
+        self.dates_row = dates_row
         dates_row.setSpacing(12)
         today = date.today().strftime("%Y%m%d")
         self.start = QLineEdit(today)
@@ -487,7 +521,6 @@ class CalendarWindow(QMainWindow):
         self.content_panel.pick_button.clicked.connect(self._pick_quote)
         self.content_panel.auto_button.clicked.connect(self._reset_selected_quote)
         self.content_panel.selector.currentIndexChanged.connect(self._reveal_content_editor)
-        layout.addWidget(self.content_panel)
 
         output = QHBoxLayout()
         output.setSpacing(9)
@@ -499,14 +532,15 @@ class CalendarWindow(QMainWindow):
         self.browse_button = QPushButton("更改")
         self.browse_button.clicked.connect(self._choose_folder)
         output.addWidget(self.browse_button)
+        self.default_folder_button = QPushButton("恢复默认")
+        self.default_folder_button.setToolTip("将保存位置恢复为程序默认目录。")
+        self.default_folder_button.setObjectName("quietButton")
+        self.default_folder_button.clicked.connect(self._reset_output_directory)
+        output.addWidget(self.default_folder_button)
         layout.addSpacing(2)
         layout.addLayout(output)
         self.output_error = _error_label()
         layout.addWidget(self.output_error)
-        self.default_folder_button = QPushButton("恢复默认目录")
-        self.default_folder_button.setObjectName("quietButton")
-        self.default_folder_button.clicked.connect(self._reset_output_directory)
-        layout.addWidget(self.default_folder_button)
         self.settings_warning = _error_label()
         self._show_error(self.settings_warning, self._preferences_warning)
         layout.addWidget(self.settings_warning)
@@ -525,8 +559,12 @@ class CalendarWindow(QMainWindow):
         layout.addWidget(_label("本次日历", "sectionTitle"))
         layout.addWidget(_label("生成前可随时调整设置。", "sectionHint"))
 
+        # Keep content controls in the available right-hand column, alongside
+        # the resulting summary, rather than below an already tall form.
+        layout.addWidget(self.content_panel)
+
         summary = QFrame()
-        summary.setStyleSheet("background:#f7f8fc; border:1px solid #eceef4; border-radius:11px;")
+        summary.setObjectName("summaryPanel")
         summary_layout = QVBoxLayout(summary)
         summary_layout.setContentsMargins(14, 13, 14, 13)
         summary_layout.setSpacing(12)
@@ -534,6 +572,7 @@ class CalendarWindow(QMainWindow):
         self.summary_period.setWordWrap(True)
         summary_layout.addWidget(self.summary_period)
         self.summary_pages = _label("1 页", "muted")
+        self.summary_pages.setWordWrap(True)
         summary_layout.addWidget(self.summary_pages)
         self.summary_layout = _label("随机版式", "muted")
         self.summary_layout.setWordWrap(True)
@@ -563,14 +602,18 @@ class CalendarWindow(QMainWindow):
         self.progress.setRange(0, 100)
         self.progress.setValue(0)
         self.progress.setTextVisible(False)
+        self.progress.setFixedHeight(6)
+        self.progress.hide()
         layout.addWidget(self.progress)
         self.status = _label("准备就绪 · 离线可用", "status")
         self.status.setWordWrap(True)
+        self.status.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
 
         self.sample_button = QPushButton("预览本批")
         self.sample_button.clicked.connect(self._start_sample)
         self.sample_status = _label("预览可逐张切换；设置不变时与导出一致。", "sectionHint")
         self.sample_status.setWordWrap(True)
+        self.sample_button.setToolTip("预览本批所有页面；设置不变时与正式导出一致。")
         self.replay_button = QPushButton("从批次清单恢复…")
         self.replay_button.clicked.connect(self._choose_replay)
         preview_actions = QHBoxLayout()
@@ -579,9 +622,8 @@ class CalendarWindow(QMainWindow):
         self.reroll_button = QPushButton("重抽本批")
         self.reroll_button.clicked.connect(self._reroll)
         preview_actions.addWidget(self.reroll_button)
-        preview_actions.addWidget(self.sample_status, 1)
         preview_actions.addWidget(self.replay_button)
-        layout.addLayout(preview_actions)
+        preview_actions.addStretch(1)
 
         actions = QHBoxLayout()
         actions.setSpacing(8)
@@ -594,11 +636,20 @@ class CalendarWindow(QMainWindow):
         self.preview_button = QPushButton("预览日历")
         self.preview_button.setEnabled(False)
         self.preview_button.clicked.connect(self._open_latest_preview)
-        actions.addWidget(self.status, 1)
+        actions.addStretch(1)
         actions.addWidget(self.generate_button)
         actions.addWidget(self.preview_button)
         actions.addWidget(self.cancel_button)
-        layout.addLayout(actions)
+        self.action_groups = QBoxLayout(QBoxLayout.Direction.LeftToRight)
+        self.action_groups.setSpacing(8)
+        self.action_groups.addLayout(preview_actions, 1)
+        self.action_groups.addLayout(actions)
+        layout.addLayout(self.action_groups)
+        feedback = QHBoxLayout()
+        feedback.addWidget(self.status, 1)
+        self.sample_status.setAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
+        feedback.addWidget(self.sample_status, 2)
+        layout.addLayout(feedback)
 
         return card
 
@@ -612,7 +663,7 @@ class CalendarWindow(QMainWindow):
     def _scroll_to_manual_editor(self) -> None:
         if self.content_panel.is_manual:
             self.content_panel.layout().activate()
-            self.settings_card.layout().activate()
+            self.summary_card.layout().activate()
             self.scroll_area.widget().layout().activate()
             editor = self.content_panel.quote_edit
             self.scroll_area.ensureWidgetVisible(editor, 0, 16)
@@ -661,6 +712,7 @@ class CalendarWindow(QMainWindow):
             self.start.setText(first_value)
             self.end.setText(last_value)
         self.content_panel.set_single_day(period == "单日")
+        QTimer.singleShot(0, self._update_responsive_layout)
 
     @staticmethod
     def _date(value: str, field: str = "start") -> date:
@@ -783,6 +835,7 @@ class CalendarWindow(QMainWindow):
 
     def _sync_controls(self) -> None:
         busy = self.running or (self.update_busy and not self.update_background)
+        self.progress.setVisible(self.running)
         editable = not busy
         for widget in (
             self.period, self.start, self.end, self.layout_choice, self.seed,
@@ -817,6 +870,7 @@ class CalendarWindow(QMainWindow):
     def _refresh_summary(self, *_args: object, update_summary: bool = True) -> None:
         if self.running:
             return
+        self.output_path.setToolTip(str(self.output_root))
         self._sync_mode_ui()
         if update_summary:
             if self._random_mode:

@@ -7,7 +7,7 @@ import subprocess
 import zlib
 from pathlib import Path
 
-PNG_SCALE = 1
+PNG_SCALE = 2
 RENDER_TIMEOUT_SECONDS = 120
 
 

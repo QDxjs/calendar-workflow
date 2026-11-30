@@ -10,7 +10,7 @@ import threading
 from PySide6.QtCore import QEvent, QSize, Qt, QTimer
 from PySide6.QtGui import QPixmap
 from PySide6.QtWidgets import (
-    QAbstractItemView, QDialog, QHBoxLayout, QLabel, QLineEdit, QListWidget,
+    QAbstractItemView, QBoxLayout, QDialog, QHBoxLayout, QLabel, QLineEdit, QListWidget,
     QListWidgetItem, QPushButton, QScrollArea, QSplitter, QVBoxLayout, QWidget,
 )
 
@@ -18,7 +18,7 @@ from calendar_models import CalendarPage, GenerationFailed, PreviewCompleted
 from calendar_preview import run_preview_job
 from desktop_widgets import SelectionComboBox
 from generate import LAYOUT_LABELS
-from preview_dialogs import _size_dialog
+from preview_dialogs import _set_preview_pixmap, _size_dialog
 from quote_selection import CandidateSampler, QuoteSearch
 
 
@@ -49,6 +49,7 @@ class QuotePickerDialog(QDialog):
         self.query.setPlaceholderText("搜索正文 / 作者 / 作品；可输入片段或多个关键词，如：苏轼 明月")
         self.query.setClearButtonEnabled(True)
         outer.addWidget(self.query)
+        self.tools = QBoxLayout(QBoxLayout.Direction.LeftToRight)
         tools = QHBoxLayout()
         tools.addWidget(QLabel("推荐候选"))
         self.candidate_count = SelectionComboBox()
@@ -59,19 +60,23 @@ class QuotePickerDialog(QDialog):
         self.refresh_button = QPushButton("换一组候选")
         tools.addWidget(self.refresh_button)
         tools.addStretch(1)
-        tools.addWidget(QLabel("预览版式"))
+        self.tools.addLayout(tools)
+        preview_tools = QHBoxLayout()
+        preview_tools.addWidget(QLabel("预览版式"))
         self.preview_layout = SelectionComboBox()
         pool = layouts or tuple(LAYOUT_LABELS)
         for letter in pool:
             self.preview_layout.addItem(f"{letter} · {LAYOUT_LABELS[letter]}", letter)
         if not layouts:
             self.preview_layout.setCurrentIndex(random.randrange(len(pool)))
-        tools.addWidget(self.preview_layout)
-        outer.addLayout(tools)
+        preview_tools.addWidget(self.preview_layout, 1)
+        self.tools.addLayout(preview_tools)
+        outer.addLayout(self.tools)
         self.results_label = QLabel()
         self.results_label.setWordWrap(True)
         outer.addWidget(self.results_label)
         self.splitter = QSplitter(Qt.Orientation.Horizontal)
+        self.splitter.setChildrenCollapsible(False)
         self.list = QListWidget()
         self.list.setAccessibleName("语录候选和搜索结果")
         self.list.setWordWrap(True)
@@ -216,7 +221,10 @@ class QuotePickerDialog(QDialog):
                 self.pixmap = pixmap
                 self._ready_serial = serial
                 self.use_button.setEnabled(True)
-                self.preview_status.setText(f"{self.target_date} · 版式 {self.preview_layout.currentData()} · 1122 × 1402")
+                self.preview_status.setText(
+                    f"{self.target_date} · 版式 {self.preview_layout.currentData()} · "
+                    f"{pixmap.width()} × {pixmap.height()}"
+                )
                 self._resize_image()
             elif isinstance(event, GenerationFailed):
                 self.preview_status.setText(f"此版式试排失败，请选择其他版式或语录：{event.error}")
@@ -250,8 +258,19 @@ class QuotePickerDialog(QDialog):
     def resizeEvent(self, event) -> None:
         super().resizeEvent(event)
         if hasattr(self, "splitter"):
-            self.splitter.setOrientation(Qt.Orientation.Vertical if self.width() < 780 else Qt.Orientation.Horizontal)
+            narrow = self.width() < 780
+            self.tools.setDirection(QBoxLayout.Direction.TopToBottom if narrow else QBoxLayout.Direction.LeftToRight)
+            orientation = Qt.Orientation.Vertical if narrow else Qt.Orientation.Horizontal
+            if self.splitter.orientation() != orientation:
+                self.splitter.setOrientation(orientation)
+                self.splitter.setSizes([240, 320] if narrow else [480, 520])
             self._resize_rows()
+
+    def event(self, event) -> bool:
+        handled = super().event(event)
+        if event.type() == QEvent.Type.DevicePixelRatioChange and hasattr(self, "scroll"):
+            self._resize_image()
+        return handled
 
     def _resize_rows(self) -> None:
         width = max(150, self.list.viewport().width() - 28)
@@ -264,8 +283,4 @@ class QuotePickerDialog(QDialog):
     def _resize_image(self) -> None:
         if self.pixmap.isNull():
             return
-        scaled = self.pixmap.scaled((self.scroll.viewport().size() - QSize(4, 4)).expandedTo(QSize(1, 1)),
-                                    Qt.AspectRatioMode.KeepAspectRatio,
-                                    Qt.TransformationMode.SmoothTransformation)
-        self.image.setPixmap(scaled)
-        self.image.resize(scaled.size())
+        _set_preview_pixmap(self.image, self.pixmap, self.scroll.viewport().size() - QSize(4, 4))

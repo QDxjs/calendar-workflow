@@ -21,13 +21,16 @@ sys.dont_write_bytecode = True
 
 from PySide6.QtCore import QPoint, QTimer
 from PySide6.QtGui import QFont, QFontDatabase
-from PySide6.QtWidgets import QApplication, QMessageBox
+from PySide6.QtWidgets import QApplication, QMessageBox, QPushButton
 
 from desktop import APP_STYLE, CalendarWindow
 from calendar_models import PreviewCompleted
 from calendar_preview import run_preview_job
-from generate import APP_VERSION
+from generate import APP_VERSION, write_batch
+from history_dialog import HistoryDialog
 from preview_dialogs import BatchPreviewDialog
+from quote_import_dialog import QuotePreviewDialog
+from quote_library import inspect_quotes
 from quote_picker_dialog import QuotePickerDialog
 from update_service import create_update_manifest, parse_update_manifest
 
@@ -55,7 +58,7 @@ def main() -> None:
                 window.start.setText("20270101")
                 window.layout_choice.set_selection("A+C+F")
                 window.show()
-                for name, width, height in (("wide", 1180, 900), ("standard", 1040, 700), ("narrow", 720, 600)):
+                for name, width, height in (("wide", 1180, 900), ("standard", 1040, 700), ("narrow", 720, 600), ("minimum", 680, 540)):
                     for mode in ("random", "same_quote", "manual"):
                         manual = mode == "manual"
                         window.resize(width, height)
@@ -83,6 +86,22 @@ def main() -> None:
                             "device_pixel_ratio": window.devicePixelRatioF(),
                             "scroll_max": window.scroll_area.verticalScrollBar().maximum(),
                         })
+                window.resize(1180, 900)
+                window.content_panel.selector.setCurrentIndex(0)
+                window.period.setCurrentText("日期范围")
+                window.end.setText("20270107")
+                window.creator_checkbox.setChecked(True)
+                window.creator_input.setText("林间书房 · 2027")
+                window.scroll_area.verticalScrollBar().setValue(0)
+                for _iteration in range(4):
+                    app.processEvents()
+                window.grab().save(str(args.output / "date-range.png"))
+                captures.append({"image": "date-range.png", "scenario": "complete range dates and creator"})
+                window.period.setCurrentText("单日")
+                window.creator_checkbox.setChecked(False)
+                window.resize(720, 600)
+                for _iteration in range(4):
+                    app.processEvents()
                 window.scroll_area.ensureWidgetVisible(window.auto_update_checkbox)
                 app.processEvents()
                 position = window.auto_update_checkbox.mapTo(window.scroll_area.viewport(), QPoint())
@@ -107,7 +126,8 @@ def main() -> None:
                 app.processEvents()
                 dialog = window._layout_dialog
                 dialog.resize(540, 600)
-                app.processEvents()
+                for _iteration in range(5):
+                    app.processEvents()
                 for button in (dialog.random_button, dialog.all_button,
                                dialog.apply_button, dialog.close_button):
                     position = button.mapTo(dialog, QPoint())
@@ -115,6 +135,9 @@ def main() -> None:
                             or position.y() < 0 or position.y() + button.height() > dialog.height()):
                         raise RuntimeError(f"Layout chooser action clipped: {button.text()}")
                 dialog.grab().save(str(args.output / "layout-chooser.png"))
+                if dialog.scroll.horizontalScrollBar().maximum():
+                    raise RuntimeError("Layout chooser thumbnails overflow horizontally.")
+                captures.append({"image": "layout-chooser.png", "scenario": "narrow layout chooser"})
                 dialog.reject()
                 picker = QuotePickerDialog(window.quotes, window._date("20261127"), ("A", "B"), "", window)
                 try:
@@ -137,6 +160,7 @@ def main() -> None:
                                     or position.y() < 0 or position.y() + button.height() > picker.height()):
                                 raise RuntimeError(f"Quote picker control clipped: {name}")
                         picker.grab().save(str(args.output / f"quote-picker-{name}.png"))
+                        captures.append({"image": f"quote-picker-{name}.png", "scenario": "quote search and actual preview"})
                 finally:
                     picker.reject()
                     picker.deleteLater()
@@ -159,9 +183,57 @@ def main() -> None:
                     if batch_dialog.index != 1:
                         raise RuntimeError("Batch preview did not navigate to the next page.")
                     batch_dialog.grab().save(str(args.output / "batch-preview.png"))
+                    captures.append({"image": "batch-preview.png", "scenario": "second page in batch preview"})
                 finally:
                     batch_dialog.reject()
                     batch_dialog.deleteLater()
+                history_root = Path(scratch) / "history"
+                write_batch(list(plan.pages[:2]), history_root / "sample-batch", on_progress=lambda *_: None)
+                history = HistoryDialog(history_root, window)
+                try:
+                    history.show()
+                    deadline = time.monotonic() + 5
+                    while not history.model.rowCount() and time.monotonic() < deadline:
+                        app.processEvents()
+                        time.sleep(0.02)
+                    if not history.model.rowCount():
+                        raise RuntimeError("History scan did not return the saved sample batch.")
+                    history.table.selectRow(0)
+                    for name, width, height in (("wide", 980, 680), ("narrow", 620, 460)):
+                        history.resize(width, height)
+                        for _iteration in range(4):
+                            app.processEvents()
+                        if history.table.horizontalScrollBar().maximum():
+                            raise RuntimeError(f"History status column is not visible at {name}.")
+                        history.grab().save(str(args.output / f"history-{name}.png"))
+                        captures.append({"image": f"history-{name}.png", "window": [history.width(), history.height()]})
+                finally:
+                    history.reject()
+                    history.deleteLater()
+                imported = Path(scratch) / "quotes.json"
+                imported.write_text(json.dumps([
+                    {"name": "山重水复疑无路，柳暗花明又一村。", "from": "《游山西村》 · 陆游"},
+                    {"name": "山重水复疑无路，柳暗花明又一村。", "from": "重复记录"},
+                    {"name": "短", "from": "无效记录"},
+                ], ensure_ascii=False), encoding="utf-8")
+                imported_preview = QuotePreviewDialog(inspect_quotes(imported), imported.name, window)
+                try:
+                    imported_preview.show()
+                    for name, width, height in (("wide", 820, 690), ("narrow", 620, 540)):
+                        imported_preview.resize(width, height)
+                        for _iteration in range(4):
+                            app.processEvents()
+                        for button in imported_preview.findChildren(QPushButton):
+                            if not button.isVisible():
+                                continue
+                            position = button.mapTo(imported_preview, QPoint())
+                            if not imported_preview.rect().contains(button.rect().translated(position)):
+                                raise RuntimeError(f"Import action clipped: {button.text()}")
+                        imported_preview.grab().save(str(args.output / f"quote-import-{name}.png"))
+                        captures.append({"image": f"quote-import-{name}.png", "window": [imported_preview.width(), imported_preview.height()]})
+                finally:
+                    imported_preview.reject()
+                    imported_preview.deleteLater()
                 prompt_errors = []
 
                 def capture_update_prompt():

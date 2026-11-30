@@ -1,6 +1,6 @@
 # Windows 便携版构建与发布
 
-当前应用版本为 **0.6.12**，发行标签为 `v0.6.12`。普通用户通过 [Releases](https://github.com/QDxjs/calendar-workflow/releases) 下载 `CalendarWorkflow-版本号-windows-x64.zip`。完整解包后双击 `CalendarWorkflow.exe`；不要单独复制 EXE。
+当前源码版本为 **0.6.14**，新增 2244 × 2804 高清图片与高 DPI 桌面预览，并包含 0.6.13 的界面布局改进；验证及发布记录见 `docs/validation_v0.6.14.md`。正式发行使用与版本一致的 `v0.6.14` 标签，先等待源码 CI 通过，再由标签工作流构建和发布。普通用户通过 [Releases](https://github.com/QDxjs/calendar-workflow/releases) 下载已经发布的 `CalendarWorkflow-版本号-windows-x64.zip`。完整解包后双击 `CalendarWorkflow.exe`；不要单独复制 EXE。
 
 ## 推荐：由 GitHub Actions 发布
 
@@ -24,13 +24,13 @@ python -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements-build.txt
 $env:PATH = "$PWD\.venv\Scripts;$env:PATH"
 $env:QT_QPA_PLATFORM = 'offscreen'
-$env:CALENDAR_RELEASE_DIR = 'CalendarWorkflow-0.6.12'
+$env:CALENDAR_RELEASE_DIR = 'CalendarWorkflow-0.6.14'
 .\build_portable.ps1 -FullAcceptance
-.\export_portable.ps1 -PackageDirectory .\dist\CalendarWorkflow-0.6.12 -ArchivePath .\dist\CalendarWorkflow-0.6.12-windows-x64.zip
-$archive = '.\dist\CalendarWorkflow-0.6.12-windows-x64.zip'
+.\export_portable.ps1 -PackageDirectory .\dist\CalendarWorkflow-0.6.14 -ArchivePath .\dist\CalendarWorkflow-0.6.14-windows-x64.zip
+$archive = '.\dist\CalendarWorkflow-0.6.14-windows-x64.zip'
 $checksum = (Get-FileHash -LiteralPath $archive -Algorithm SHA256).Hash.ToLowerInvariant()
 "$checksum  $([IO.Path]::GetFileName($archive))" | Set-Content -LiteralPath "$archive.sha256" -Encoding ascii
-python tools/write_update_manifest.py --archive $archive --output dist/CalendarWorkflow-0.6.12-release/update.json --notes .github/release-notes.md
+python tools/write_update_manifest.py --archive $archive --output dist/CalendarWorkflow-0.6.14-release/update.json --notes .github/release-notes.md
 ```
 
 构建脚本会在临时目录打包，缺少锁定依赖时尝试安装；首次安装需要联网。通过自检后才发布到 `dist/CalendarWorkflow/`。如果目标目录已存在，先另行保留旧版或指定新的 `CALENDAR_RELEASE_DIR`，不会覆盖。

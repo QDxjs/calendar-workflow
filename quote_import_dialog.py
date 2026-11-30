@@ -4,12 +4,13 @@ from __future__ import annotations
 
 from PySide6.QtCore import QAbstractTableModel, QModelIndex, Qt
 from PySide6.QtWidgets import (
-    QAbstractItemView, QApplication, QDialog, QDialogButtonBox, QFrame,
+    QAbstractItemView, QDialog, QDialogButtonBox, QFrame,
     QHeaderView, QHBoxLayout, QLabel, QPlainTextEdit, QTableView, QTabWidget,
     QVBoxLayout, QWidget,
 )
 
 from quote_library import MAX_QUOTE_LENGTH, MIN_QUOTE_LENGTH, QuoteImportPreview
+from preview_dialogs import _size_dialog
 
 
 class ImportTableModel(QAbstractTableModel):
@@ -57,10 +58,7 @@ class QuotePreviewDialog(QDialog):
         self.preview = preview
         self.setWindowTitle("确认导入语录")
         self.setMinimumSize(560, 480)
-        screen = QApplication.primaryScreen()
-        available = screen.availableGeometry() if screen else None
-        self.resize(min(820, available.width() - 40) if available else 820,
-                    min(690, available.height() - 60) if available else 690)
+        _size_dialog(self, 820, 690)
         layout = QVBoxLayout(self)
         layout.setContentsMargins(18, 18, 18, 16)
         layout.setSpacing(10)
@@ -90,7 +88,7 @@ class QuotePreviewDialog(QDialog):
         self.details = QPlainTextEdit()
         self.details.setReadOnly(True)
         self.details.setAccessibleName("完整记录与诊断详情")
-        self.details.setMinimumHeight(110)
+        self.details.setMinimumHeight(65)
         self.details.setMaximumHeight(165)
         layout.addWidget(self.details)
         self.buttons = QDialogButtonBox(QDialogButtonBox.StandardButton.Cancel | QDialogButtonBox.StandardButton.Ok)
@@ -126,7 +124,7 @@ class QuotePreviewDialog(QDialog):
         if not issues:
             view.horizontalHeader().setSectionResizeMode(1, QHeaderView.ResizeMode.Fixed)
             view.setColumnWidth(1, 50)
-        view.setMinimumHeight(130)
+        view.setMinimumHeight(90)
         view.setAccessibleName("未导入记录及原因" if issues else "可导入正文与出处")
         return view
 

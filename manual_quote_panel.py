@@ -3,7 +3,7 @@
 from PySide6.QtCore import QSignalBlocker, Signal, Qt
 from PySide6.QtWidgets import (
     QFrame, QHBoxLayout, QLabel, QLineEdit, QPlainTextEdit,
-    QPushButton, QVBoxLayout, QWidget,
+    QPushButton, QSizePolicy, QVBoxLayout, QWidget,
 )
 
 from content_sources import ManualQuoteSource
@@ -35,10 +35,12 @@ class ManualQuotePanel(QFrame):
         self.corpus_label.setObjectName("quoteTitle")
         self.corpus_label.setTextFormat(Qt.TextFormat.PlainText)
         self.corpus_label.setWordWrap(True)
+        self.corpus_label.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
         corpus.addWidget(self.corpus_label)
         self.selected_label = QLabel("自动抽选 · 每张语录由程序随机选择")
         self.selected_label.setWordWrap(True)
         self.selected_label.setTextFormat(Qt.TextFormat.PlainText)
+        self.selected_label.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
         corpus.addWidget(self.selected_label)
         choose = QHBoxLayout()
         self.pick_button = QPushButton("挑选语录 / 搜索…")

@@ -17,9 +17,28 @@ from layout_selection import resolve_layouts
 
 
 def _size_dialog(dialog: QDialog, width: int, height: int) -> None:
-    screen = QApplication.primaryScreen()
+    screen = dialog.parentWidget().screen() if dialog.parentWidget() else QApplication.primaryScreen()
     available = screen.availableGeometry().size() if screen else QSize(1280, 800)
-    dialog.resize(min(width, available.width() - 40), min(height, available.height() - 60))
+    usable = QSize(max(280, available.width() - 40), max(280, available.height() - 60))
+    dialog.setMinimumSize(dialog.minimumSize().boundedTo(usable))
+    dialog.resize(min(width, usable.width()), min(height, usable.height()))
+
+
+def _set_preview_pixmap(label: QLabel, source: QPixmap, available: QSize,
+                        *, original_size: bool = False) -> None:
+    """Retain one rendered pixel per screen pixel on high-DPI displays."""
+    if source.isNull():
+        return
+    ratio = label.devicePixelRatioF()
+    target = source.size() if original_size else QSize(
+        max(1, round(available.width() * ratio)),
+        max(1, round(available.height() * ratio)),
+    )
+    displayed = source.scaled(target, Qt.AspectRatioMode.KeepAspectRatio,
+                              Qt.TransformationMode.SmoothTransformation)
+    displayed.setDevicePixelRatio(ratio)
+    label.setPixmap(displayed)
+    label.resize(displayed.deviceIndependentSize().toSize())
 
 
 class LayoutChooserDialog(QDialog):
@@ -29,6 +48,7 @@ class LayoutChooserDialog(QDialog):
         self.setMinimumSize(540, 420)
         _size_dialog(self, 680, 720)
         self.selected_layouts = set(resolve_layouts(selected, LAYOUT_LABELS))
+        self._images_ready = False
         outer = QVBoxLayout(self)
         outer.setContentsMargins(18, 18, 18, 16)
         purpose = ("本次为随机制作：勾选项作为随机范围，总张数由“张 / per Date”控制。" if random_mode else
@@ -40,10 +60,12 @@ class LayoutChooserDialog(QDialog):
         self.status.setWordWrap(True)
         outer.addWidget(self.status)
         scroll = QScrollArea()
+        self.scroll = scroll
         scroll.setWidgetResizable(True)
         scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         content = QWidget()
         grid = QGridLayout(content)
+        self.grid = grid
         grid.setSpacing(10)
         self.buttons: dict[str, QToolButton] = {}
         for index, (letter, name) in enumerate(LAYOUT_LABELS.items()):
@@ -100,7 +122,7 @@ class LayoutChooserDialog(QDialog):
         for letter, button in self.buttons.items():
             button.setChecked(letter in self.selected_layouts)
         count = len(self.selected_layouts)
-        self.apply_button.setEnabled(count > 0)
+        self.apply_button.setEnabled(count > 0 and self._images_ready)
         self.apply_button.setText(f"确认使用（{count} 种）" if count else "请选择版式")
 
     def set_images(self, images: tuple[tuple[str, bytes], ...]) -> None:
@@ -108,17 +130,32 @@ class LayoutChooserDialog(QDialog):
             pixmap = QPixmap()
             if not pixmap.loadFromData(data, "PNG"):
                 raise ValueError("版式示意图片无法读取，请关闭后重试。")
-            self.buttons[letter].setIcon(QIcon(pixmap.scaled(
-                QSize(280, 350), Qt.AspectRatioMode.KeepAspectRatio,
-                Qt.TransformationMode.SmoothTransformation,
-            )))
+            icon = QIcon()
+            for ratio in (1, 2, 3):
+                thumbnail = pixmap.scaled(
+                    self.buttons[letter].iconSize() * ratio,
+                    Qt.AspectRatioMode.KeepAspectRatio,
+                    Qt.TransformationMode.SmoothTransformation,
+                )
+                thumbnail.setDevicePixelRatio(ratio)
+                icon.addPixmap(thumbnail)
+            self.buttons[letter].setIcon(icon)
             self.buttons[letter].setEnabled(True)
+        self._images_ready = all(not button.icon().isNull() for button in self.buttons.values())
         self.status.setText("版式示意 · 可滚动查看全部九种版式。")
         self._sync_selection()
 
     def show_error(self, message: str) -> None:
         self.status.setText(f"版式示意未完成：{message}\n请关闭后重试。")
         self.close_button.setText("关闭")
+
+    def resizeEvent(self, event) -> None:
+        super().resizeEvent(event)
+        if not hasattr(self, "grid"):
+            return
+        columns = 3 if self.width() >= 620 else 2
+        for index, button in enumerate(self.buttons.values()):
+            self.grid.addWidget(button, index // columns, index % columns)
 
 
 class FirstPageDialog(QDialog):
@@ -163,14 +200,17 @@ class FirstPageDialog(QDialog):
             self._resize_image()
         return super().eventFilter(watched, event)
 
+    def event(self, event) -> bool:
+        handled = super().event(event)
+        if event.type() == QEvent.Type.DevicePixelRatioChange and hasattr(self, "scroll"):
+            self._resize_image()
+        return handled
+
     def _resize_image(self, *_args: object) -> None:
-        size = self.pixmap.size() if self.zoom.currentIndex() else self.scroll.viewport().size() - QSize(4, 4)
-        scaled = self.pixmap.scaled(
-            size.expandedTo(QSize(1, 1)), Qt.AspectRatioMode.KeepAspectRatio,
-            Qt.TransformationMode.SmoothTransformation,
+        _set_preview_pixmap(
+            self.image, self.pixmap, self.scroll.viewport().size() - QSize(4, 4),
+            original_size=bool(self.zoom.currentIndex()),
         )
-        self.image.setPixmap(scaled)
-        self.image.resize(scaled.size())
 
 
 class BatchPreviewDialog(FirstPageDialog):
@@ -210,3 +250,5 @@ class BatchPreviewDialog(FirstPageDialog):
         self.previous_button.setEnabled(index > 0)
         self.next_button.setEnabled(index < len(self.pages) - 1)
         self._resize_image()
+        self.scroll.horizontalScrollBar().setValue(0)
+        self.scroll.verticalScrollBar().setValue(0)

@@ -10,7 +10,7 @@ from PySide6.QtCore import QAbstractTableModel, QModelIndex, QTimer, Qt, QUrl
 from PySide6.QtGui import QDesktopServices
 from PySide6.QtWidgets import (
     QAbstractItemView, QDialog, QFileDialog, QHBoxLayout, QHeaderView,
-    QLabel, QMessageBox, QPlainTextEdit, QPushButton, QTableView, QVBoxLayout, QWidget,
+    QLabel, QMessageBox, QPlainTextEdit, QPushButton, QSizePolicy, QTableView, QVBoxLayout, QWidget,
 )
 
 from batch_history import BatchSummary, run_history_scan
@@ -75,6 +75,7 @@ class HistoryDialog(QDialog):
         self.location = QLabel()
         self.location.setTextFormat(Qt.TextFormat.PlainText)
         self.location.setWordWrap(True)
+        self.location.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
         row.addWidget(self.location, 1)
         choose = QPushButton("选择历史位置…")
         choose.clicked.connect(self._choose_location)
@@ -96,9 +97,13 @@ class HistoryDialog(QDialog):
         self.table.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
         self.table.setSelectionMode(QAbstractItemView.SelectionMode.SingleSelection)
         self.table.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
+        self.table.setWordWrap(False)
+        self.table.verticalHeader().hide()
         self.table.horizontalHeader().setSectionResizeMode(QHeaderView.ResizeMode.Interactive)
-        self.table.horizontalHeader().setStretchLastSection(True)
-        for column, width in enumerate((210, 230, 55, 90)):
+        self.table.horizontalHeader().setStretchLastSection(False)
+        for column in (0, 1):
+            self.table.horizontalHeader().setSectionResizeMode(column, QHeaderView.ResizeMode.Stretch)
+        for column, width in ((2, 48), (3, 75), (4, 150)):
             self.table.setColumnWidth(column, width)
         self.table.selectionModel().selectionChanged.connect(self._selection_changed)
         outer.addWidget(self.table, 1)
@@ -184,7 +189,9 @@ class HistoryDialog(QDialog):
         self.replay_button.setEnabled(bool(exists and batch.pages and not batch.error and (batch.directory / "manifest.csv").is_file()))
         if batch is None:
             self.details.clear()
+            self.details.hide()
         else:
+            self.details.show()
             seed = "未固定" if batch.seed is None else str(batch.seed)
             self.details.setPlainText(f"目录：{batch.directory}\n日期：{batch.date_range}　页数：{len(batch.pages)}\n"
                                       f"种子：{seed}　程序版本：{' / '.join(batch.versions) or '未知'}\n"

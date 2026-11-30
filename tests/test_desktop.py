@@ -360,13 +360,16 @@ class DesktopTests(unittest.TestCase):
         window.events.put(GenerationCancelled())
         window._poll()
         self.assertEqual(window.layout_choice.selection(), "A+C")
-        with patch("desktop.threading.Thread"):
+        with patch("desktop.threading.Thread") as worker:
             window._show_layouts()
         dialog = window._layout_dialog
         dialog._toggle_layout("F", True)
-        dialog.apply_button.click()
-        window.events.put(GenerationCancelled())
+        self.assertFalse(dialog.apply_button.isEnabled())
+        # Confirmation becomes available only after the real images arrive.
+        worker.call_args.kwargs["target"](*worker.call_args.kwargs["args"])
         window._poll()
+        self.assertTrue(dialog.apply_button.isEnabled())
+        dialog.apply_button.click()
         self.assertEqual(window.layout_choice.selection(), "A+C+F")
 
     def test_success_finishes_plan_but_retry_reuses_it_and_seed_reproduces(self) -> None:

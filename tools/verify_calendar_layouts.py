@@ -20,7 +20,7 @@ from PySide6.QtCore import QRect, Qt
 from PySide6.QtGui import QColor, QFont, QFontDatabase, QImage, QPainter
 from PySide6.QtWidgets import QApplication
 
-from generate import APP_VERSION, LAYOUT_LABELS, RENDERERS, metadata, prepare_replay, validate_png, write_batch
+from generate import APP_VERSION, LAYOUT_LABELS, PNG_HEIGHT, PNG_SCALE, PNG_WIDTH, RENDERERS, metadata, prepare_replay, validate_png, write_batch
 from launcher import plan_pages
 from quote_library import builtin_quotes
 
@@ -61,12 +61,14 @@ def main() -> None:
                          f"{page.layout} · {LAYOUT_LABELS[page.layout]}")
         painter.drawImage(QRect(left, upper + 40, 350, 437), image)
         if page.layout == "C":
-            image.copy(100, 900, 922, 360).save(str(args.output / "c-quote-detail.png"))
+            image.copy(100 * PNG_SCALE, 900 * PNG_SCALE, 922 * PNG_SCALE,
+                       360 * PNG_SCALE).save(str(args.output / "c-quote-detail.png"))
     painter.end()
     if not sheet.save(str(args.output / "nine-layouts.png")):
         raise RuntimeError("Could not save the layout contact sheet.")
     report = {"version": APP_VERSION, "quotes": len(quotes), "svg_layout_checks": checks,
-              "png_pages": len(pages), "canvas": [1122, 1402], "quote_id": quote["quote_id"]}
+              "png_pages": len(pages), "canvas": [1122, 1402],
+              "png_pixels": [PNG_WIDTH, PNG_HEIGHT], "quote_id": quote["quote_id"]}
     (args.output / "report.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
     app.processEvents()
     print(f"Calendar layout checks passed: {checks} SVGs, {len(pages)} original-size PNGs, replay and screenshot regression.")
