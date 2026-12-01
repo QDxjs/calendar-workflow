@@ -1440,10 +1440,8 @@ class CalendarWindow(QMainWindow):
     def _layout_example_pages(self) -> tuple[CalendarPage, ...]:
         # A genuine, unmodified record from the bundled corpus, independent of imports.
         quote = builtin_quotes()[0]
-        return tuple(CalendarPage(date(2027, 1, 1), letter, letter,
-                                  quote["quote"], quote["source"], quote["quote_id"],
-                                  self._effective_creator())
-                     for letter in LAYOUT_LABELS)
+        return tuple(plan_pages([date(2027, 1, 1)], [quote], "+".join(LAYOUT_LABELS),
+                                creator=self._effective_creator(), selected_quote=quote))
 
     def _finish_layout_dialog(self, dialog: LayoutChooserDialog) -> None:
         if self._layout_dialog is dialog:

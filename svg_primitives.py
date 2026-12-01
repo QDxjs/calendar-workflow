@@ -305,6 +305,7 @@ def footer_brand(
 
 def metadata(
     d: date, layout: str, quote: str, source: str, creator: str = "",
+    advice_kind: str = "", advice_text: str = "", advice_method: str = "",
 ) -> dict[str, object]:
     iso_date = d.isocalendar()
     return {
@@ -321,4 +322,7 @@ def metadata(
         "quote": quote,
         "source": source,
         "creator": creator.strip(),
+        "advice_kind": advice_kind,
+        "advice_text": advice_text,
+        "advice_method": advice_method,
     }

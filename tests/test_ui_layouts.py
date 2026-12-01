@@ -18,7 +18,7 @@ from calendar_models import CalendarPage, GenerationCancelled
 from desktop import APP_STYLE, CalendarWindow
 from generate import LAYOUT_LABELS
 from history_dialog import HistoryDialog
-from preview_dialogs import BatchPreviewDialog, LayoutChooserDialog
+from preview_dialogs import BatchPreviewDialog, FirstPageDialog, LayoutChooserDialog
 from quote_picker_dialog import QuotePickerDialog
 
 
@@ -154,6 +154,36 @@ class UserLayoutTests(unittest.TestCase):
         finally:
             dialog.reject()
             dialog.deleteLater()
+
+    def test_preview_dialogs_can_maximize_and_scroll_full_size_images(self):
+        page = CalendarPage(date(2027, 1, 1), "A", "A", "测试语录", "出处")
+        image = QImage(2244, 2804, QImage.Format.Format_RGB32)
+        image.fill(Qt.GlobalColor.white)
+        buffer = QBuffer()
+        buffer.open(QIODevice.OpenModeFlag.WriteOnly)
+        image.save(buffer, "PNG")
+        payload = bytes(buffer.data())
+        dialogs = (
+            FirstPageDialog(page, payload, 1, self.window),
+            BatchPreviewDialog((page,), (("A", payload),), self.window),
+        )
+        try:
+            for dialog in dialogs:
+                with self.subTest(dialog=dialog.windowTitle()):
+                    self.assertTrue(dialog.windowFlags() & Qt.WindowType.WindowMaximizeButtonHint)
+                    dialog.show()
+                    dialog.showMaximized()
+                    self.settle()
+                    self.assertTrue(dialog.isMaximized())
+                    dialog.zoom.setCurrentIndex(1)
+                    self.settle()
+                    self.assertEqual(dialog.image.size(), image.size())
+                    self.assertGreater(dialog.scroll.verticalScrollBar().maximum(), 0)
+        finally:
+            for dialog in dialogs:
+                dialog.reject()
+                dialog.deleteLater()
+            self.settle()
 
     def test_narrow_quote_picker_preserves_controls_and_both_panes(self):
         dialog = QuotePickerDialog(self.window.quotes, date(2027, 1, 1), (), "", self.window)

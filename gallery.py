@@ -17,12 +17,14 @@ def render_gallery(pages: list[CalendarPage], seed: int | None) -> str:
     months = sorted({page.target_date.strftime("%Y-%m") for page in pages})
     for page in pages:
         basename = page.basename
+        advice = ("宜" if page.advice_kind == "yi" else "忌") + page.advice_text if page.advice_kind else ""
         cards.append(
             f'<article class="card" data-layout="{escape(page.layout)}" data-month="{page.target_date.strftime("%Y-%m")}" '
-            f'data-search="{escape(" ".join((page.target_date.isoformat(), page.quote, page.source)))}">'
+            f'data-search="{escape(" ".join((page.target_date.isoformat(), page.quote, page.source, advice)))}">'
             f'<a class="preview" href="png/{basename}.png">'
             f'<img loading="lazy" src="png/{basename}.png" alt="{escape(page.target_date.isoformat())} 日历版式 {page.layout}"></a>'
             f'<div class="details"><h2>{escape(page.target_date.isoformat())} · {page.weekday}</h2>'
+            + (f'<p class="advice">{escape(advice)}</p>' if advice else "") +
             f'<p class="quote">{escape(page.quote)}</p><p class="source">{escape(page.source)}</p>'
             f'<p class="links"><a href="svg/{basename}.svg" download>下载 SVG</a>'
             f'<a href="png/{basename}.png" download>下载 PNG</a></p></div></article>'
@@ -49,7 +51,7 @@ def render_gallery(pages: list[CalendarPage], seed: int | None) -> str:
         'min-width:0;max-width:100%;min-height:2.6rem;padding:.4rem .65rem;border:1px solid var(--line);border-radius:5px;background:#fff;color:var(--ink)}'
         '.result-count{margin:0 0 .55rem;color:var(--muted);font-size:.9rem}[hidden]{display:none!important}'
         '.preview img{display:block;width:100%;height:auto}.details{padding:1rem 1.1rem 1.2rem}h2{font-size:.95rem;'
-        'margin:0 0 .7rem}.quote{font-family:"SimSun",serif;line-height:1.8;margin:.5rem 0;white-space:pre-wrap}.source{color:var(--muted);'
+        'margin:0 0 .7rem}.advice{font-family:"FangSong","SimSun",serif;margin:.5rem 0}.quote{font-family:"SimSun",serif;line-height:1.8;margin:.5rem 0;white-space:pre-wrap}.source{color:var(--muted);'
         'font-size:.85rem;margin:.4rem 0}.details{overflow-wrap:anywhere}.links{display:flex;flex-wrap:wrap;gap:1rem;margin:.9rem 0 0;font-size:.85rem}'
         'a{color:#67503f}:focus-visible{outline:2px solid #67503f;outline-offset:3px}'
         '.preview:focus-visible{outline-offset:-4px;position:relative}'

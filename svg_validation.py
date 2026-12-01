@@ -29,6 +29,7 @@ def validate_rendering(
             try:
                 svg_content = renderer(metadata(
                     page.target_date, candidate_layout, page.quote, page.source, page.creator,
+                    page.advice_kind, page.advice_text, page.advice_method,
                 ))
                 if not isinstance(svg_content, str):
                     raise ValueError("模板没有返回 SVG 文本。")

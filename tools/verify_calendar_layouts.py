@@ -23,6 +23,7 @@ from PySide6.QtWidgets import QApplication
 from generate import APP_VERSION, LAYOUT_LABELS, PNG_HEIGHT, PNG_SCALE, PNG_WIDTH, RENDERERS, metadata, prepare_replay, validate_png, write_batch
 from launcher import plan_pages
 from quote_library import builtin_quotes
+from daily_advice import advice_for_quote
 
 
 def main() -> None:
@@ -34,7 +35,8 @@ def main() -> None:
     checks = 0
     for quote in quotes:
         for layout, renderer in RENDERERS.items():
-            root = ET.fromstring(renderer(metadata(date(2026, 11, 28), layout, quote["quote"], quote["source"])))
+            root = ET.fromstring(renderer(metadata(date(2026, 11, 28), layout, quote["quote"], quote["source"],
+                                      **advice_for_quote(quote["quote"], quote["source"], quote["quote_id"]))))
             if (root.attrib["width"], root.attrib["height"]) != ("1122", "1402"):
                 raise ValueError(f"Canvas size changed: {layout}")
             checks += 1

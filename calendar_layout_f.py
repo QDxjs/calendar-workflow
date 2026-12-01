@@ -3,8 +3,9 @@
 from __future__ import annotations
 
 from datetime import date
+from advice_rendering import advice_header, calendar_footer, calendar_period
 
-from svg_primitives import INK, LATIN, MID, SANS, footer_brand, line, quote_block, rect, svg_open, text
+from svg_primitives import INK, LATIN, MID, SANS, line, quote_block, rect, svg_open, text
 
 
 def render_f(m: dict[str, object]) -> str:
@@ -17,9 +18,9 @@ def render_f(m: dict[str, object]) -> str:
           line(258, 58, 258, 208, 0.8), line(864, 58, 864, 208, 0.8),
           text(158, 100, "DAILY EDITION", 10, family=SANS, spacing=1.2),
           text(158, 160, f'{m["ordinal"]:03d}', 34, family=LATIN),
-          text(561, 110, m["weekday"], 32, family=SANS, weight="bold"),
+          advice_header(m),
           line(350, 128, 772, 128, 0.8, MID),
-          text(561, 170, f'{d.year} 年 {d.month} 月 {d.day} 日', 18, spacing=1.0),
+          calendar_period(m),
           text(964, 100, "DAY OF YEAR", 9.5, family=SANS, spacing=0.9),
           text(964, 158, f'{m["ordinal"]:03d} / {m["year_days"]}', 19, family=LATIN),
           rect(58, 230, 1006, 468, "none", INK, 0.9),
@@ -42,7 +43,6 @@ def render_f(m: dict[str, object]) -> str:
           line(898, 440, 1030, 440, 0.8),
           text(964, 488, "DATE", 9, family=SANS, spacing=0.8),
           text(964, 535, f'{d.month:02d} / {d.day:02d}', 17, family=LATIN),
-          text(964, 595, m["weekday"], 12, family=SANS),
           rect(58, 732, 1006, 518, "none", INK, 0.9),
           line(58, 786, 1064, 786, 0.8),
           text(86, 770, "TODAY'S QUOTE", 10, anchor="start", family=SANS, spacing=1.1),
@@ -52,8 +52,6 @@ def render_f(m: dict[str, object]) -> str:
                          width=850, max_height=380, font_size=45, max_lines=4,
                          rule_color=MID, top=810, bottom=1224))
     p += [line(76, 1284, 1046, 1284, 0.8, MID),
-          footer_brand(561, 1314 if m.get("creator") else 1322, str(m.get("creator", "")),
-                       brand_size=13, brand_spacing=0, max_width=780,
-                       creator_y=1338, creator_size=11.5, creator_max_width=780),
+          calendar_footer(m),
           "</svg>"]
     return "\n".join(p)

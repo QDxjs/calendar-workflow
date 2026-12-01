@@ -3,9 +3,10 @@
 from __future__ import annotations
 
 from datetime import date
+from advice_rendering import advice_header, calendar_footer, calendar_period
 
 from svg_primitives import (
-    INK, LATIN, MID, PALE, PAPER, SANS, footer_brand, line, quote_block, rect, svg_open, text,
+    INK, LATIN, MID, PALE, PAPER, SANS, line, quote_block, rect, svg_open, text,
 )
 
 
@@ -15,9 +16,8 @@ def render_i(m: dict[str, object]) -> str:
     assert isinstance(d, date)
     p = svg_open(f'{d.isoformat()} — I / Two Tone Calendar')
     p += [rect(42, 42, 1038, 1318, "none", INK, 1.0),
-          text(98, 100, m["weekday"], 28, anchor="start", family=SANS, weight="bold"),
-          text(98, 145, f'{d.year} 年 {d.month} 月 {d.day} 日', 17,
-               anchor="start", spacing=0.7),
+          advice_header(m),
+          calendar_period(m),
           text(1024, 100, "DAILY CALENDAR", 10, anchor="end", family=SANS, spacing=1.0),
           line(64, 178, 1058, 178, 0.8),
           text(116, 278, "ISO WEEK", 10, anchor="start", family=SANS, spacing=1.0),
@@ -42,8 +42,6 @@ def render_i(m: dict[str, object]) -> str:
                          width=850, max_height=360, font_size=44, max_lines=4,
                          rule_color=MID, top=868, bottom=1166))
     p += [line(84, 1222, 1038, 1222, 0.8, MID),
-          footer_brand(561, 1298 if m.get("creator") else 1310, str(m.get("creator", "")),
-                       brand_size=13, brand_spacing=0, max_width=780,
-                       creator_y=1326, creator_size=11.5, creator_max_width=780),
+          calendar_footer(m),
           "</svg>"]
     return "\n".join(p)

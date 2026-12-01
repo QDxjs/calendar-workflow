@@ -34,6 +34,7 @@ def run_preview_job(
                 svg_path, png_path = root / "page.svg", root / "page.png"
                 svg_path.write_text(RENDERERS[page.layout](metadata(
                     page.target_date, page.layout, page.quote, page.source, page.creator,
+                    page.advice_kind, page.advice_text, page.advice_method,
                 )), encoding="utf-8")
                 svg_to_png(svg_path, png_path)
                 check_cancel()

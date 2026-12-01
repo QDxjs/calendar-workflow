@@ -1,4 +1,14 @@
-## 每日文学日历 v0.6.14
+## 每日文学日历 v0.6.17
+
+修复首张及整批预览窗口标题栏没有最大化按钮的问题。现在可以最大化窗口后继续使用「100% · 原始尺寸」查看高清图片；图片超出屏幕时通过滚动条浏览。
+
+本版延续 v0.6.16 的九版式今日宜忌及 v0.6.15 的内置语料校订。
+
+**九种版式接入「今日宜忌」。** 内置的 2,339 条可用语录均带离线配对。宜／忌与后接内容采用与语录同款的仿宋、不另加粗；D 版竖排在圆形浅色半边，B／E 版长内容按版面换行。星期保留原有样式，移至原英文标语的位置并居中；可选署名显示在星期下方。
+
+宜忌随语录而不是按日期查找，不是黄历。预览、导出和网页详情共用同一条配对，批次清单记录宜忌；未匹配的自定义内容与不含宜忌字段的旧清单不会被自动补写。
+
+继承 0.6.15 的内置语料校订：修正并保留 174 条，移除 63 条无法可靠恢复的记录与 64 条重复副本。保留上游 UUID、AGPL-3.0、原始文件摘要与校订完整性校验；详见包内 `Documentation/corpus-curation-2026-12-01.md` 和 `Documentation/daily-advice.md`。个人导入文件及已有生成批次保留原样。
 
 日历 PNG、首张/整批预览及语录挑选预览统一以 2× 渲染，默认输出 **2244 × 2804** 高清图片。桌面预览按设备像素比显示，在高 DPI 屏幕上保留清晰度；100% 模式按图片像素与屏幕像素一一对应。离线网页浏览和下载使用同一份高清 PNG。
 
@@ -10,6 +20,6 @@ SVG 保留 **1122 × 1402** 逻辑画布和九种版式。已有批次保留原�
 
 若旧版已无法完成更新检查，首次换用修复版需手动下载并完整解压新包，保留原目录及 `calendar_runs/`。
 
-Windows x64 用户下载 `CalendarWorkflow-0.6.14-windows-x64.zip`，完整解压后运行 `CalendarWorkflow.exe`。发行附件同时提供 ZIP 的 SHA-256 校验文件与静态 `update.json`，包内保留第三方许可资料。生成日历可离线使用；检查或安装更新需要网络及程序目录写入权限。
+Windows x64 便携包名称为 `CalendarWorkflow-0.6.17-windows-x64.zip`，完整解压后运行 `CalendarWorkflow.exe`。发行附件还包括 ZIP 的 SHA-256 校验文件与静态 `update.json`，包内保留第三方许可资料。生成日历可离线使用；检查或安装更新需要网络及程序目录写入权限。
 
-完整版本变化见 [CHANGELOG.md](https://github.com/QDxjs/calendar-workflow/blob/main/CHANGELOG.md)，本地与正式发行的验收记录见 [v0.6.14 验收](https://github.com/QDxjs/calendar-workflow/blob/main/docs/validation_v0.6.14.md)。
+完整版本变化见 [CHANGELOG.md](https://github.com/QDxjs/calendar-workflow/blob/main/CHANGELOG.md)，本地验收记录见仓库 `docs/validation_v0.6.17.md`。

@@ -29,14 +29,16 @@ class TemplateMetadataTests(unittest.TestCase):
                     self.assertIn(prefix + expected, self.labels(layout, day))
         self.assertIn("EDITION 001", self.labels("B", date(2028, 12, 31)))
 
-    def test_creator_mark_keeps_brand_and_escapes_xml(self):
+    def test_creator_mark_keeps_weekday_and_escapes_xml(self):
         day = date(2027, 1, 1)
         creator = 'Studio & "小林" <2027>'
         for layout in "ABCDEFGHI":
             with self.subTest(layout=layout):
                 labels = self.labels(layout, day, creator)
-                self.assertIn("Every day has a margin.", labels)
+                self.assertNotIn("Every day has a margin.", labels)
+                self.assertEqual(labels.count("星期五"), 1)
                 self.assertIn(creator, labels)
                 plain_labels = self.labels(layout, day, "")
-                self.assertIn("Every day has a margin.", plain_labels)
+                self.assertNotIn("Every day has a margin.", plain_labels)
+                self.assertEqual(plain_labels.count("星期五"), 1)
                 self.assertNotIn(creator, plain_labels)

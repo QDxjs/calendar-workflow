@@ -1,6 +1,6 @@
 # Windows 便携版构建与发布
 
-当前源码及最新正式发行版本为 **0.6.14**，新增 2244 × 2804 高清图片与高 DPI 桌面预览，并包含 0.6.13 的界面布局改进。[v0.6.14](https://github.com/QDxjs/calendar-workflow/releases/tag/v0.6.14) 已在源码 CI 与标签构建通过后公开；验证及发布记录见 `docs/validation_v0.6.14.md`。普通用户通过 [Releases](https://github.com/QDxjs/calendar-workflow/releases) 下载已经发布的 `CalendarWorkflow-版本号-windows-x64.zip`。完整解包后双击 `CalendarWorkflow.exe`；不要单独复制 EXE。
+当前源码为 **0.6.17**，修复了首张与整批预览的最大化窗口按钮；Windows 10 x64 本地完整便携验收已通过。本次源码同步包含 0.6.15–0.6.17 的完整变更；远程 CI 结果以对应提交的 GitHub Actions 记录为准，正式发行按下述标签工作流执行。0.6.15 语料校订见 `docs/corpus-curation-2026-12-01.md`，宜忌配对和 0.6.16 验收见 `docs/daily-advice.md` 与 `docs/validation_v0.6.16.md`，本次窗口修复验收见 `docs/validation_v0.6.17.md`。此前 [v0.6.14](https://github.com/QDxjs/calendar-workflow/releases/tag/v0.6.14) 是最近可确认的 GitHub 发行记录；普通用户通过 [Releases](https://github.com/QDxjs/calendar-workflow/releases) 下载已发布的 `CalendarWorkflow-版本号-windows-x64.zip`。完整解包后双击 `CalendarWorkflow.exe`；不要单独复制 EXE。
 
 ## 推荐：由 GitHub Actions 发布
 
@@ -15,6 +15,12 @@
 
 工作流只在发布任务中取得写入 Releases 的权限；常规 CI 只有仓库读取权限。所有外部 Actions 固定到提交 SHA。不要移动已发布标签或自动覆盖现有发行文件。
 
+## 0.6.17 源码同步范围
+
+本次源码更新包含 0.6.15 语料校订、0.6.16 宜忌接入和 0.6.17 最大化窗口修复。应把完整改动一起同步，不要只复制版式文件。尤其保留 `preview_dialogs.py`、`tests/test_ui_layouts.py`、新文件 `daily_advice.py`、`advice_rendering.py`、`data/hitokoto/DAILY_ADVICE.json`、`CURATION.json`、相关测试、工具、说明及 README 使用的九版预览图。`git diff` 默认不会显示尚未跟踪的新文件，请同时查看 `git status --short`。
+
+运行 `python tools/check_project.py`、`git diff --check` 和完整测试后，再由维护者审核并提交。便携 ZIP、SHA-256 与 `update.json` 在被忽略的 `dist/` 中，通过 Release 附件分发，不应把整个 `dist/`、`output/` 或个人生成批次加入源码仓库。项目可以从当前源码直接构建，不依赖工作目录外的配对审阅网页；GitHub CI 会运行内置语料及宜忌几何验证。63 页已批准原稿的逐张对照属于本地验收资料。
+
 ## 本地构建
 
 需要 Windows x64 和 Python，建议使用 Python 3.12 虚拟环境：
@@ -24,16 +30,16 @@ python -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements-build.txt
 $env:PATH = "$PWD\.venv\Scripts;$env:PATH"
 $env:QT_QPA_PLATFORM = 'offscreen'
-$env:CALENDAR_RELEASE_DIR = 'CalendarWorkflow-0.6.14'
+$env:CALENDAR_RELEASE_DIR = 'CalendarWorkflow-0.6.17'
 .\build_portable.ps1 -FullAcceptance
-.\export_portable.ps1 -PackageDirectory .\dist\CalendarWorkflow-0.6.14 -ArchivePath .\dist\CalendarWorkflow-0.6.14-windows-x64.zip
-$archive = '.\dist\CalendarWorkflow-0.6.14-windows-x64.zip'
+.\export_portable.ps1 -PackageDirectory .\dist\CalendarWorkflow-0.6.17 -ArchivePath .\dist\CalendarWorkflow-0.6.17-windows-x64.zip
+$archive = '.\dist\CalendarWorkflow-0.6.17-windows-x64.zip'
 $checksum = (Get-FileHash -LiteralPath $archive -Algorithm SHA256).Hash.ToLowerInvariant()
 "$checksum  $([IO.Path]::GetFileName($archive))" | Set-Content -LiteralPath "$archive.sha256" -Encoding ascii
-python tools/write_update_manifest.py --archive $archive --output dist/CalendarWorkflow-0.6.14-release/update.json --notes .github/release-notes.md
+python tools/write_update_manifest.py --archive $archive --output dist/CalendarWorkflow-0.6.17-release/update.json --notes .github/release-notes.md
 ```
 
-构建脚本会在临时目录打包，缺少锁定依赖时尝试安装；首次安装需要联网。通过自检后才发布到 `dist/CalendarWorkflow/`。如果目标目录已存在，先另行保留旧版或指定新的 `CALENDAR_RELEASE_DIR`，不会覆盖。
+构建脚本会在临时目录打包，缺少锁定依赖时尝试安装；首次安装需要联网。通过自检后才发布到 `dist/CalendarWorkflow-0.6.17/`。如果目标目录已存在，先另行保留旧版或指定新的 `CALENDAR_RELEASE_DIR`，不会覆盖。
 
 ## 包内容与检查
 

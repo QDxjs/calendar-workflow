@@ -14,6 +14,7 @@ from generate import APP_VERSION, CalendarPage, LAYOUT_LABELS, RENDERERS, write_
 from layout_selection import resolve_layouts
 from periods import dates_between, dates_in_iso_week, dates_in_month, dates_in_year
 from quote_library import builtin_quotes, load_quotes
+from daily_advice import advice_for_quote
 
 
 def default_output_root(*, packaged: bool) -> Path:
@@ -205,6 +206,7 @@ def plan_pages(
                 dates[index // pages_per_date], "random", previous_layout,
                 quote["quote"], quote["source"], quote["quote_id"], clean_creator,
                 index % pages_per_date + 1 if pages_per_date > 1 else 0,
+                **advice_for_quote(quote["quote"], quote["source"], quote["quote_id"]),
             ))
         return pages
     if explicit_layouts:
@@ -212,6 +214,7 @@ def plan_pages(
             CalendarPage(
                 target_date, layout, layout, quote["quote"], quote["source"],
                 quote["quote_id"], clean_creator,
+                **advice_for_quote(quote["quote"], quote["source"], quote["quote_id"]),
             )
             for target_date, quote in zip(dates, selected_quotes)
             for layout in explicit_layouts
@@ -226,6 +229,7 @@ def plan_pages(
         CalendarPage(
             target_date, "random", layout, quote["quote"], quote["source"],
             quote["quote_id"], clean_creator,
+            **advice_for_quote(quote["quote"], quote["source"], quote["quote_id"]),
         )
         for target_date, quote, layout in zip(dates, selected_quotes, layouts)
     ]

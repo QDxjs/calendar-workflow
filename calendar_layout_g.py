@@ -3,9 +3,10 @@
 from __future__ import annotations
 
 from datetime import date
+from advice_rendering import advice_header, calendar_footer, calendar_period
 
 from svg_primitives import (
-    INK, LATIN, MID, PALE, PAPER, SANS, footer_brand, line, quote_block, rect, svg_open, text,
+    INK, LATIN, MID, PALE, PAPER, SANS, line, quote_block, rect, svg_open, text,
 )
 
 
@@ -18,8 +19,8 @@ def render_g(m: dict[str, object]) -> str:
           text(78, 84, "DAILY CALENDAR", 10, anchor="start", family=SANS, spacing=1.3),
           text(1044, 84, f'{d.year} / {m["week_label"]}', 11, anchor="end", family=LATIN),
           line(42, 106, 1080, 106, 0.8),
-          text(561, 150, m["weekday"], 30, family=SANS, weight="bold"),
-          text(561, 190, f'{d.year} 年 {d.month} 月 {d.day} 日', 17, spacing=1.0),
+          advice_header(m),
+          calendar_period(m),
           f'<path d="M42 224 H708 L630 704 H42 Z" fill="{INK}"/>',
           f'<path d="M708 224 H1080 V704 H630 Z" fill="{PALE}"/>',
           f'<path d="M42 224 H90 V272 H42 Z" fill="{MID}"/>',
@@ -48,8 +49,6 @@ def render_g(m: dict[str, object]) -> str:
                          width=780, max_height=380, font_size=44, max_lines=4,
                          rule_color=MID, top=842, bottom=1162))
     p += [line(76, 1262, 1046, 1262, 0.8, MID),
-          footer_brand(561, 1300 if m.get("creator") else 1310, str(m.get("creator", "")),
-                       brand_size=13, brand_spacing=0, max_width=780,
-                       creator_y=1326, creator_size=11.5, creator_max_width=780),
+          calendar_footer(m),
           "</svg>"]
     return "\n".join(p)

@@ -3,9 +3,10 @@
 from __future__ import annotations
 
 from datetime import date
+from advice_rendering import advice_header, calendar_footer, calendar_period
 
 from svg_primitives import (
-    CLAY, INK, LATIN, SANS, footer_brand, line, quote_block,
+    CLAY, INK, LATIN, SANS, line, quote_block,
     rect, svg_open, text,
 )
 
@@ -24,10 +25,10 @@ def render_a(m: dict[str, object]) -> str:
           text(157, 121, "INDEX", 14, spacing=2.0),
           text(157, 158, f'ENTRY {m["ordinal"]:03d}', 12, spacing=1.4),
           line(132, 188, 182, 188, 1.4, CLAY),
-          text(561, 108, m["weekday"], 42, family=SANS, weight="bold"),
+          advice_header(m),
           line(274, 135, 848, 135),
-          text(561, 184, f'{d.year} 年 {d.month} 月 {d.day} 日', 23, spacing=1.2),
-          text(965, 103, "DATE", 13, spacing=1.8),
+          calendar_period(m),
+          text(965, 103, f"YEAR {d.year}", 13, spacing=1.8),
           text(965, 132, f'{m["ordinal"]:03d} / {m["year_days"]}', 14, spacing=0.8),
           text(965, 165, f'ISO {m["week_label"]}', 11.5, spacing=0.2),
           rect(48, 237, 1026, 457), rect(48, 237, 203, 457), rect(869, 237, 205, 457),
@@ -64,10 +65,8 @@ def render_a(m: dict[str, object]) -> str:
           text(128, 1294, f'DAY / {m["ordinal"]:03d}', 11.5, spacing=0.6, max_width=140),
           text(128, 1321, "READING FILE", 11.5, spacing=0.5, max_width=140),
           line(242, 1305, 330, 1305),
-          footer_brand(591, 1296 if m.get("creator") else 1314, str(m.get("creator", "")),
-                       brand_size=16, brand_spacing=0.5, max_width=500,
-                       creator_y=1326, creator_size=12.5, creator_max_width=500),
-          line(852, 1305, 914, 1305), text(1004, 1297, f'NO. {m["ordinal"]:03d}', 11.5, spacing=0.3,
+          calendar_footer(m),
+          line(792, 1305, 880, 1305), text(1004, 1297, f'NO. {m["ordinal"]:03d}', 11.5, spacing=0.3,
           max_width=126), text(1004, 1321, "DAILY INDEX", 11.5, spacing=0.3,
           max_width=126), "</svg>"]
     return "\n".join(p)

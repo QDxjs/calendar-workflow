@@ -3,9 +3,10 @@
 from __future__ import annotations
 
 from datetime import date
+from advice_rendering import advice_header, calendar_footer, calendar_period
 
 from svg_primitives import (
-    CLAY, INK, LATIN, PALE, PAPER, SANS, footer_brand, label_block, line,
+    CLAY, INK, LATIN, PALE, PAPER, SANS, label_block, line,
     quote_block, rect, svg_open, text,
 )
 
@@ -44,10 +45,9 @@ def render_b(m: dict[str, object]) -> str:
           rect(918, 369, 176, 406, "#343331", "#343331", 0),
           f'<path d="M918 369 L1094 369 L918 548 Z" fill="#4a4946"/>',
           f'<path d="M918 548 L1094 369 L1094 775 L918 775 Z" fill="#292827"/>',
-          text(690, 244, m["weekday"], 31, anchor="start", weight="bold", family=SANS),
+          advice_header(m),
           line(690, 278, 888, 278),
-          text(690, 330, f'{d.year} 年 {d.month} 月 {d.day} 日', 18,
-               anchor="start", weight="bold", family=SANS, max_width=198),
+          calendar_period(m),
           line(690, 374, 888, 374),
           text(690, 405, f'CAL. {d.year}', 12, anchor="start", family=SANS,
                spacing=0.8, max_width=198),
@@ -80,9 +80,7 @@ def render_b(m: dict[str, object]) -> str:
                   spacing=1.0, max_width=650)] if m["source"] else []),
           rect(42, 1242, 1052, 123, "none", INK, 1.3),
           rect(883, 1242, 211, 123, INK, INK, 0),
-          footer_brand(462, 1296 if m.get("creator") else 1318, str(m.get("creator", "")),
-                       brand_size=16, brand_spacing=0, max_width=760,
-                       creator_y=1326, creator_size=12.5, creator_family=SANS, creator_max_width=760),
+          calendar_footer(m),
           text(988, 1304, "FILED UNDER", 10.5, fill=PAPER, family=SANS,
                spacing=0.6, max_width=180),
           text(988, 1327, f'READING / {m["ordinal"]:03d}', 10.5, fill=PAPER, family=SANS,

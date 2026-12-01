@@ -8,6 +8,7 @@ import re
 
 from calendar_models import CalendarPage
 from quote_library import normalize_quote_key
+from daily_advice import validate_advice
 
 
 INVALID_XML_TEXT = re.compile(r"[^\x09\x0a\x0d\x20-\ud7ff\ue000-\ufffd\U00010000-\U0010ffff]")
@@ -34,6 +35,7 @@ def validate_pages(pages: list[CalendarPage], *, renderers: Mapping[str, object]
             invalid = INVALID_XML_TEXT.search(value)
             if invalid is not None:
                 raise ValueError(f"第 {index} 页{label}含 SVG 不支持的字符 U+{ord(invalid.group()):04X}。")
+        validate_advice(page.advice_kind, page.advice_text, page.advice_method)
         normalized_quote = quote.strip()
         quote_key = normalize_quote_key(normalized_quote)
         if not normalized_quote:

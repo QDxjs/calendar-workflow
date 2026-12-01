@@ -19,6 +19,7 @@ from calendar_models import (
 )
 from generate import write_batch
 from quote_library import builtin_quotes
+from daily_advice import advice_for_quote
 
 
 class PreviewTests(unittest.TestCase):
@@ -26,7 +27,8 @@ class PreviewTests(unittest.TestCase):
     def setUpClass(cls) -> None:
         quote = builtin_quotes()[0]
         # A single date allows every layout to use the same quote in one batch.
-        cls.pages = tuple(CalendarPage(date(2027, 1, 1), layout, layout, **quote) for layout in "ABCDEFGHI")
+        advice = advice_for_quote(quote["quote"], quote["source"], quote["quote_id"])
+        cls.pages = tuple(CalendarPage(date(2027, 1, 1), layout, layout, **quote, **advice) for layout in "ABCDEFGHI")
 
     def setUp(self) -> None:
         temporary = tempfile.TemporaryDirectory()

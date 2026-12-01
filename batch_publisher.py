@@ -75,6 +75,7 @@ def write_batch(
                 try:
                     day_metadata = dependencies.metadata(
                         page.target_date, page.layout, page.quote, page.source, page.creator,
+                        page.advice_kind, page.advice_text, page.advice_method,
                     )
                     basename = page.basename
                     svg_path = svg_dir / f"{basename}.svg"
@@ -92,6 +93,9 @@ def write_batch(
                         "source": page.source,
                         "quote_id": page.quote_id,
                         "creator": page.creator,
+                        "advice_kind": page.advice_kind,
+                        "advice_text": page.advice_text,
+                        "advice_method": page.advice_method,
                         "variant": page.variant or "",
                         "seed": "" if seed is None else seed,
                         "app_version": dependencies.app_version,

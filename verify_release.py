@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 from collections import Counter
 import csv
+import hashlib
 from datetime import date, timedelta
 from html.parser import HTMLParser
 import json
@@ -19,8 +20,9 @@ import xml.etree.ElementTree as ET
 
 from calendar_models import BatchCancelled
 from generate import APP_VERSION, LAYOUT_LABELS, PNG_HEIGHT, PNG_WIDTH, prepare_replay, validate_png, write_batch
-from quote_library import QUOTE_CATEGORIES, QUOTE_DIRECTORY, builtin_quotes, display_attribution, normalize_quote_key
+from quote_library import QUOTE_CATEGORIES, QUOTE_DIRECTORY, builtin_curation, builtin_quotes, display_attribution, normalize_quote_key
 from batch_history import run_history_scan, scan_history
+from daily_advice import advice_catalog, advice_for_quote
 
 
 class PreviewLinks(HTMLParser):
@@ -41,21 +43,31 @@ def require(condition: bool, message: str) -> None:
 
 
 def verify_builtin_corpus() -> dict[str, dict[str, str]]:
-    expected_counts = {"b": 111, "d": 2015, "h": 198, "k": 307}
+    policy = builtin_curation()
     records_by_id: dict[str, dict[str, object]] = {}
-    for category, expected_count in expected_counts.items():
+    for category in QUOTE_CATEGORIES:
         source_path = QUOTE_DIRECTORY / f"{category}.json"
-        records = json.loads(source_path.read_text(encoding="utf-8"))
-        require(len(records) == expected_count, f"Unexpected upstream record count: {source_path.name}.")
+        content = source_path.read_bytes()
+        expected = policy["files"][source_path.name]
+        require(hashlib.sha256(content).hexdigest() == expected["sha256"], f"Curated corpus checksum mismatch: {source_path.name}.")
+        records = json.loads(content)
+        require(len(records) == expected["records"], f"Unexpected curated record count: {source_path.name}.")
         require(all(record.get("type") == category for record in records), f"Unexpected category in {source_path.name}.")
         records_by_id.update({record["uuid"]: record for record in records})
 
     quotes = builtin_quotes()
+    require(set(advice_catalog()["by_id"]) == {quote["quote_id"] for quote in quotes},
+            "Advice UUIDs differ from the active curated corpus.")
+    require(len(quotes) == policy["active_count"], "The reviewed corpus count differs from the curation record.")
+    payload = json.dumps(quotes, ensure_ascii=False, separators=(",", ":"), sort_keys=True).encode("utf-8")
+    require(hashlib.sha256(payload).hexdigest() == policy["active_sha256"], "The reviewed quotation text or attribution changed.")
     require(len(quotes) >= 365, "The built-in corpus cannot fill a year without repeating a quote.")
     for quote in quotes:
+        require(bool(advice_for_quote(quote["quote"], quote["source"], quote["quote_id"])),
+                "A built-in quotation has no matching advice snapshot.")
         record = records_by_id.get(quote["quote_id"])
-        require(record is not None, "A built-in quote UUID is missing from the pinned upstream files.")
-        require(quote["quote"] == record["hitokoto"].strip(), "A built-in quote differs from its upstream text.")
+        require(record is not None, "A built-in quote UUID is missing from the reviewed local files.")
+        require(quote["quote"] == record["hitokoto"].strip(), "A built-in quote differs from its reviewed text.")
         require(quote["source"] == display_attribution(record["from"], record.get("from_who")), "A built-in quote has a modified attribution.")
         require(bool(quote["source"]), "A built-in quote is missing a display attribution.")
         require(len(quote["quote_id"]) == 36 and quote["quote_id"].count("-") == 4, "A built-in quote is missing its upstream UUID.")
@@ -96,6 +108,8 @@ def verify_output(root: Path, *, full_year: bool) -> int:
         require(bool(key and quote_id and row["source"].strip()) and key not in quote_keys and quote_id not in quote_ids, f"Missing or duplicate quote: {day}.")
         builtin = builtin_by_id.get(quote_id)
         require(builtin is not None and row["quote"] == builtin["quote"] and row["source"] == builtin["source"], f"Unexpected built-in quote: {day}.")
+        advice = advice_for_quote(row["quote"], row["source"], quote_id)
+        require(all(row.get(field) == value for field, value in advice.items()), f"Advice manifest differs: {day}.")
         quote_keys.add(key)
         quote_ids.add(quote_id)
         layouts.add(layout)
@@ -104,7 +118,11 @@ def verify_output(root: Path, *, full_year: bool) -> int:
         basenames.add(basename)
         svg = f"svg/{basename}.svg"
         png = f"png/{basename}.png"
-        require(ET.parse(batch / svg).getroot().tag == "{http://www.w3.org/2000/svg}svg", f"Invalid SVG root: {svg}.")
+        svg_root = ET.parse(batch / svg).getroot()
+        require(svg_root.tag == "{http://www.w3.org/2000/svg}svg", f"Invalid SVG root: {svg}.")
+        header = svg_root.find("{http://www.w3.org/2000/svg}g[@data-role='advice']")
+        require(header is not None and header.get("data-kind") == advice["advice_kind"]
+                and header.get("data-text") == advice["advice_text"], f"Advice missing from SVG: {day}.")
         validate_png(batch / png)
         expected_links["a", svg] += 1
         expected_links["a", png] += 2

@@ -10,6 +10,7 @@ import re
 
 from calendar_models import CalendarPage
 from csv_inputs import parse_csv_date, read_rows
+from daily_advice import advice_for_quote
 
 
 def prepare_pages(
@@ -43,8 +44,12 @@ def prepare_pages(
 
         source = (row.get("source") or "").strip()
         row_creator = (row.get("creator") or creator).strip()
+        advice = {field: (row.get(field) or "").strip()
+                  for field in ("advice_kind", "advice_text", "advice_method")}
+        if not any(field in row for field in advice):
+            advice = advice_for_quote(quote, source)
         pages.append(CalendarPage(
-            target_date, selection_label, selected, quote, source, creator=row_creator,
+            target_date, selection_label, selected, quote, source, creator=row_creator, **advice,
         ))
         previous_layout = selected
 
@@ -120,6 +125,9 @@ def prepare_replay_with_details(
         pages.append(CalendarPage(
             target_date, selection, layout, row["quote"], row["source"], row["quote_id"], creator,
             int(raw_variant) if raw_variant else 0,
+            advice_kind=(row.get("advice_kind") or "").strip(),
+            advice_text=(row.get("advice_text") or "").strip(),
+            advice_method=(row.get("advice_method") or "").strip(),
         ))
 
     validate(pages)

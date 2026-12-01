@@ -44,6 +44,8 @@ jobs:
         run: python tools/verify_gallery_ui.py
       - name: Verify all built-in quotations across all layouts
         run: python tools/verify_calendar_layouts.py --output "${{ runner.temp }}/calendar-layouts"
+      - name: Verify advice typography, circle bounds and centered weekdays
+        run: python tools/verify_daily_advice.py --output "${{ runner.temp }}/daily-advice"
       - name: Check desktop controls at common display scales
         shell: pwsh
         run: |

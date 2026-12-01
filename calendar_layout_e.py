@@ -3,9 +3,10 @@
 from __future__ import annotations
 
 from datetime import date
+from advice_rendering import advice_header, calendar_footer, calendar_period
 
 from svg_primitives import (
-    CLAY, INK, LATIN, PAPER, SANS, footer_brand, line, quote_block, rect, svg_open, text,
+    CLAY, INK, LATIN, PAPER, SANS, line, quote_block, rect, svg_open, text,
 )
 
 
@@ -17,9 +18,8 @@ def render_e(m: dict[str, object]) -> str:
     p += [
         rect(54, 44, 1014, 102, "none", INK, 1.2),
         line(294, 44, 294, 146, 1.0), line(824, 44, 824, 146, 1.0),
-        text(174, 106, m["weekday"], 27, family=SANS, weight="bold", max_width=220),
-        text(559, 104, f'{d.year} 年 {d.month} 月 {d.day} 日', 20,
-             spacing=1.2, max_width=500),
+        advice_header(m),
+        calendar_period(m),
         text(946, 101, f'ISO {m["week_label"]}', 13, family=SANS,
              spacing=0.5, max_width=220),
         line(166, 177, 166, 474, 1.0), line(956, 177, 956, 474, 1.0),
@@ -59,10 +59,8 @@ def render_e(m: dict[str, object]) -> str:
                family=SANS, spacing=0.6),
           text(115, 1316, "OF THE YEAR", 9.5, fill=PAPER, family=SANS, spacing=0.4),
           line(235, 1280, 320, 1280),
-          footer_brand(577, 1272 if m.get("creator") else 1288, str(m.get("creator", "")),
-                       brand_size=15, brand_spacing=0.2, brand_italic=False, max_width=500,
-                       creator_y=1304, creator_size=12, creator_max_width=500),
-          line(835, 1280, 900, 1280),
+          calendar_footer(m),
+          line(802, 1280, 887, 1280),
           text(1007, 1264, "FILED", 11, fill=PAPER, family=SANS, spacing=1.0),
           text(1007, 1290, "BY DATE", 11, fill=PAPER, family=SANS, spacing=0.8),
           text(1007, 1316, str(d.year), 10, fill=PAPER, family=SANS, spacing=0.8),

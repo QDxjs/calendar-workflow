@@ -161,6 +161,7 @@ class LayoutChooserDialog(QDialog):
 class FirstPageDialog(QDialog):
     def __init__(self, page: CalendarPage, image: bytes, page_count: int, parent: QWidget) -> None:
         super().__init__(parent)
+        self.setWindowFlag(Qt.WindowType.WindowMaximizeButtonHint, True)
         self.setWindowTitle("查看首张效果")
         self.setMinimumSize(440, 400)
         _size_dialog(self, 690, 760)

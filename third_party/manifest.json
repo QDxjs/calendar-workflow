@@ -5,20 +5,36 @@
       "source": "https://github.com/linebender/resvg/releases/tag/v0.50.0"
     },
     "data/hitokoto/b.json": {
-      "sha256": "ab18c480ae7a7c93676b2c60267e5b4f95348e379e8c8986b79e2e95eb2f56b9",
-      "source": "https://github.com/hitokoto-osc/sentences-bundle/blob/1ecfe5ac1550ac928396c80153efa3d342198b02/sentences/b.json"
+      "sha256": "66773e4a2c69e6e3f00a25ff87850237e400d6a44370e3e3d46c10dc3fe37181",
+      "source": "https://github.com/hitokoto-osc/sentences-bundle/blob/1ecfe5ac1550ac928396c80153efa3d342198b02/sentences/b.json",
+      "upstream_sha256": "ab18c480ae7a7c93676b2c60267e5b4f95348e379e8c8986b79e2e95eb2f56b9",
+      "modifications": "Reviewed local corrections and removals, 2026-12-01; see data/hitokoto/CURATION.json."
     },
     "data/hitokoto/d.json": {
-      "sha256": "fc3e992662b8e36cd7d0c5b7bbf80c81a94bb52f821131634f076d29b588070d",
-      "source": "https://github.com/hitokoto-osc/sentences-bundle/blob/1ecfe5ac1550ac928396c80153efa3d342198b02/sentences/d.json"
+      "sha256": "b30269de5e00f7571cbb791356318c3126455927772887fc312575676682f8ee",
+      "source": "https://github.com/hitokoto-osc/sentences-bundle/blob/1ecfe5ac1550ac928396c80153efa3d342198b02/sentences/d.json",
+      "upstream_sha256": "fc3e992662b8e36cd7d0c5b7bbf80c81a94bb52f821131634f076d29b588070d",
+      "modifications": "Reviewed local corrections and removals, 2026-12-01; see data/hitokoto/CURATION.json."
     },
     "data/hitokoto/h.json": {
-      "sha256": "8939953245144948c305ada34e8bfe96725414148865d98e931d1566167319f2",
-      "source": "https://github.com/hitokoto-osc/sentences-bundle/blob/1ecfe5ac1550ac928396c80153efa3d342198b02/sentences/h.json"
+      "sha256": "3199731409143f979e62215b5bdaad0f6cd96eb0fed69d06ccaf4a746a3a2aca",
+      "source": "https://github.com/hitokoto-osc/sentences-bundle/blob/1ecfe5ac1550ac928396c80153efa3d342198b02/sentences/h.json",
+      "upstream_sha256": "8939953245144948c305ada34e8bfe96725414148865d98e931d1566167319f2",
+      "modifications": "Reviewed local corrections and removals, 2026-12-01; see data/hitokoto/CURATION.json."
     },
     "data/hitokoto/k.json": {
-      "sha256": "50c3823d06ddcd015ec9d0cf56b211d139e9494d5881c7f471da894c0f71184a",
-      "source": "https://github.com/hitokoto-osc/sentences-bundle/blob/1ecfe5ac1550ac928396c80153efa3d342198b02/sentences/k.json"
+      "sha256": "e9ecd844eee40aaa039392f4e6e94ef16c965825d82c8f09895e5d46dabd4319",
+      "source": "https://github.com/hitokoto-osc/sentences-bundle/blob/1ecfe5ac1550ac928396c80153efa3d342198b02/sentences/k.json",
+      "upstream_sha256": "50c3823d06ddcd015ec9d0cf56b211d139e9494d5881c7f471da894c0f71184a",
+      "modifications": "Reviewed local corrections and removals, 2026-12-01; see data/hitokoto/CURATION.json."
+    },
+    "data/hitokoto/CURATION.json": {
+      "sha256": "4f8cc6e2e1f96d893e67e0f14f9caa2fda3d5a91bfb82494b646753833f90433",
+      "source": "Local review policy documented in docs/corpus-curation-2026-12-01.md"
+    },
+    "data/hitokoto/DAILY_ADVICE.json": {
+      "sha256": "303772d4ea3013e28169116c96e88ffbac5507c81a1a6f44f756021831787f7a",
+      "source": "Local editorial pairings documented in docs/daily-advice.md"
     }
   }
 }

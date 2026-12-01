@@ -36,7 +36,7 @@ from svg_primitives import (
 )
 from svg_validation import validate_rendering as _validate_rendering
 
-APP_VERSION = "0.6.14"
+APP_VERSION = "0.6.17"
 RESOURCE_ROOT = Path(getattr(sys, "_MEIPASS", Path(__file__).resolve().parent))
 APP_ROOT = (Path(sys.executable).resolve().parent if getattr(sys, "frozen", False)
             else Path(__file__).resolve().parent)
@@ -75,6 +75,7 @@ MANIFEST_FIELDS = [
     "date", "iso_week_year", "iso_week", "iso_week_label",
     "layout_selection", "layout", "quote", "source", "quote_id", "creator", "variant", "seed",
     "app_version", "python_version",
+    "advice_kind", "advice_text", "advice_method",
 ]
 def validate_pages(pages: list[CalendarPage]) -> None:
     _validate_pages(pages, renderers=RENDERERS)

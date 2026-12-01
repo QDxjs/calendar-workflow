@@ -113,7 +113,8 @@ class PublicationTests(unittest.TestCase):
             self.assertEqual((replayed, seed), (branded, 31415))
             for page in branded:
                 svg_text = (batch / "svg" / f"{page.target_date.isoformat()}_layout-{page.layout}.svg").read_text(encoding="utf-8")
-                self.assertIn("Every day has a margin.", svg_text)
+                self.assertNotIn("Every day has a margin.", svg_text)
+                self.assertIn(page.weekday, svg_text)
                 self.assertIn("小林出品", svg_text)
 
     def test_existing_batch_is_never_overwritten(self) -> None:

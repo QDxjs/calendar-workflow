@@ -109,6 +109,8 @@ Copy-Item -LiteralPath "PORTABLE_README.md" -Destination (Join-Path $stagedApp "
 foreach ($document in 'USER_GUIDE.md','CHANGELOG.md','RELEASE_HANDOFF.md','HITOKOTO_SOURCE.md','QUOTE_SOURCES.md') {
     Copy-Item -LiteralPath $document -Destination $documentationRoot -Force
 }
+Copy-Item -LiteralPath 'docs/corpus-curation-2026-12-01.md' -Destination $documentationRoot -Force
+Copy-Item -LiteralPath 'docs/daily-advice.md' -Destination $documentationRoot -Force
 python tools/collect_licenses.py $documentationRoot
 if ($LASTEXITCODE -ne 0) {
     throw "Could not collect required project and third-party licenses."
@@ -135,6 +137,8 @@ $requiredPackageFiles = @(
     "Documentation/RELEASE_HANDOFF.md",
     "Documentation/HITOKOTO_SOURCE.md",
     "Documentation/QUOTE_SOURCES.md",
+    "Documentation/corpus-curation-2026-12-01.md",
+    "Documentation/daily-advice.md",
     "Documentation/LICENSE",
     "Documentation/THIRD_PARTY_NOTICES.md",
     "Documentation/BUILD_DEPENDENCIES.json",
@@ -145,6 +149,8 @@ $requiredPackageFiles = @(
     "_internal/data/hitokoto/d.json",
     "_internal/data/hitokoto/h.json",
     "_internal/data/hitokoto/k.json",
+    "_internal/data/hitokoto/CURATION.json",
+    "_internal/data/hitokoto/DAILY_ADVICE.json",
     "Documentation/THIRD_PARTY_NOTICES/hitokoto/AGPL-3.0.txt",
     "Documentation/THIRD_PARTY_NOTICES/hitokoto/SOURCE.md",
     "Documentation/THIRD_PARTY_NOTICES/resvg-NOTICE.md",

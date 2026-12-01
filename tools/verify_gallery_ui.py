@@ -95,6 +95,8 @@ def main():
         manual = '手写第一行\n第二行 & <script>alert("手写")</script>'
         pages[0] = plan_manual_page(days[0], ManualQuoteSource(manual), 'A', 17).pages[0]
         pages[1] = plan_manual_page(days[1], ManualQuoteSource(''), 'B', 17).pages[0]
+        pages[2] = CalendarPage(days[2], 'C', 'C', '离线浏览测试语录3', '测试出处',
+                                advice_kind='yi', advice_text='静心阅读', advice_method='custom')
         write_batch(pages, batch, seed=17, on_progress=lambda *_: None)
         # Deliberately broken image must not prevent navigation or close.
         (batch / 'png' / '2028-03-01_layout-D.png').unlink()
@@ -114,6 +116,18 @@ def main():
         check(page, 'document.querySelector(".source").textContent===""', 'Empty manual attribution not preserved.')
         check(page, '[...document.querySelectorAll(".card")][1].querySelector(".quote").textContent===""', 'Blank card gained placeholder text.')
         check(page, '!document.querySelector(".card script")', 'Manual text became executable markup.')
+        check(page, 'document.querySelectorAll(".advice").length===1&&'
+                    'document.querySelector(".advice").textContent==="宜静心阅读"',
+              'Advice details were changed or added to an unmatched calendar.')
+        js('document.getElementById("search").value="宜静心阅读";'
+           'document.getElementById("search").dispatchEvent(new Event("input"))')
+        wait_for(page, 'document.querySelectorAll(".card:not([hidden])").length===1&&'
+                       'document.querySelector(".card:not([hidden])").dataset.layout==="C"',
+                 'Searching advice did not isolate the matching calendar.')
+        js('document.getElementById("search").value="";'
+           'document.getElementById("search").dispatchEvent(new Event("input"))')
+        wait_for(page, 'document.querySelectorAll(".card:not([hidden])").length===4',
+                 'Clearing advice search did not restore all calendars.')
         wait_for(page, 'document.querySelector(".preview img").naturalWidth===2244&&'
                        'document.querySelector(".preview img").naturalHeight===2804',
                  'Gallery preview did not load the 2x image.')
@@ -231,7 +245,7 @@ def main():
             js('document.getElementById("viewer").close()')
         if interceptor.remote:
             raise AssertionError('Variant gallery attempted network access.')
-        print('Offline Chromium gallery passed: navigation, keyboard/Escape, focus, zoom, year-month filters, downloads, zero results, broken images and same-date/layout variants.')
+        print('Offline Chromium gallery passed: advice details/search, navigation, keyboard/Escape, focus, zoom, year-month filters, downloads, zero results, broken images and same-date/layout variants.')
     view.close()
     page.deleteLater()
     app.processEvents()

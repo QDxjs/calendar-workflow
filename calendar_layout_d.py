@@ -3,9 +3,10 @@
 from __future__ import annotations
 
 from datetime import date
+from advice_rendering import advice_header, calendar_footer, calendar_period
 
 from svg_primitives import (
-    CLAY, INK, LATIN, PALE, SANS, footer_brand, line, quote_block, rect, svg_open, text,
+    CLAY, INK, LATIN, PALE, SANS, line, quote_block, rect, svg_open, text,
 )
 
 
@@ -20,6 +21,7 @@ def render_d(m: dict[str, object]) -> str:
         line(58, 100, 108, 100, 1.5, CLAY), line(226, 34, 226, 343, 1.2),
         f'<circle cx="696" cy="115" r="235" fill="{PALE}"/>',
         f'<path d="M696 -120 A235 235 0 0 1 696 350 Z" fill="{INK}"/>',
+        advice_header(m),
         text(970, 74, "CALENDAR", 12, anchor="start", family=SANS,
              spacing=1.6, max_width=140),
         text(970, 101, str(d.year), 12, anchor="start", family=SANS,
@@ -27,9 +29,9 @@ def render_d(m: dict[str, object]) -> str:
         text(970, 128, f'READING / {m["ordinal"]:03d}', 11, anchor="start", family=SANS,
              spacing=1.1, max_width=140),
         line(970, 151, 1006, 151, 1.1, CLAY),
-        text(970, 188, "DATE", 11.5, anchor="start", family=SANS,
+        text(970, 188, "ISO WEEK", 11.5, anchor="start", family=SANS,
              spacing=1.7, max_width=140),
-        text(970, 215, f'{d.month:02d} / {d.day:02d}', 13,
+        text(970, 215, m["week_label"], 13,
              anchor="start", family=SANS, spacing=0.8, max_width=140),
         text(560, 505, m["month"], 108, family=LATIN, spacing=3, max_width=850),
         line(176, 552, 176, 837, 1.2), line(946, 552, 946, 837, 1.2),
@@ -41,12 +43,9 @@ def render_d(m: dict[str, object]) -> str:
         text(61, 719, f'OF {m["year_days"]}', 11, anchor="start", family=SANS,
              spacing=0.5, max_width=100),
         text(586, 800, f'{m["day"]:02d}', 350, family=LATIN),
-        text(970, 614, m["weekday"], 18, anchor="start", family=SANS,
-             weight="bold", max_width=130),
+        calendar_period(m),
         line(970, 650, 1062, 650, 1.1),
-        text(970, 692, f'ISO {m["week_label"]}', 13,
-             anchor="start", family=SANS, max_width=130),
-        text(970, 728, "SOURCE / BOOK", 11, anchor="start", family=SANS,
+        text(970, 692, "SOURCE / BOOK", 11, anchor="start", family=SANS,
              spacing=0.6, max_width=130),
         line(54, 837, 1068, 837, 1.1),
         rect(55, 860, 1012, 350, PALE, PALE, 0),
@@ -57,8 +56,6 @@ def render_d(m: dict[str, object]) -> str:
                          width=870, max_height=230, font_size=42, max_lines=4,
                          rule_color=CLAY, top=936, bottom=1186))
     p += [line(54, 1275, 1068, 1275, 1.1),
-          footer_brand(560, 1314 if m.get("creator") else 1324, str(m.get("creator", "")),
-                       brand_size=17, brand_spacing=1.0, max_width=760,
-                       creator_y=1344, creator_size=13, creator_max_width=760),
+          calendar_footer(m),
           "</svg>"]
     return "\n".join(p)

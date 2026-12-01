@@ -21,6 +21,9 @@ class CalendarPage:
     quote_id: str = ""
     creator: str = ""
     variant: int = 0
+    advice_kind: str = ""
+    advice_text: str = ""
+    advice_method: str = ""
 
     @property
     def basename(self) -> str:

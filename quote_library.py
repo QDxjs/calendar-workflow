@@ -11,6 +11,9 @@ from pathlib import Path
 RESOURCE_ROOT = Path(getattr(sys, "_MEIPASS", Path(__file__).resolve().parent))
 QUOTE_DIRECTORY = RESOURCE_ROOT / "data" / "hitokoto"
 QUOTE_CATEGORIES = ("b", "d", "h", "k")
+CURATION_FILENAME = "CURATION.json"
+CURATED_FIELDS = ("hitokoto", "from", "from_who")
+UNSAFE_BUILTIN_TEXT = re.compile(r"[\x00-\x1f\x7f-\x9f\u200b-\u200f\u202a-\u202e\u2060-\u206f\ufeff\ufffd]")
 GENERIC_SOURCE_LABELS = frozenset({"名人名言", "网络", "佚名", "某电视剧"})
 MIN_QUOTE_LENGTH = 4
 MAX_QUOTE_LENGTH = 58
@@ -48,8 +51,45 @@ def display_attribution(source: str, attributed_person: str | None) -> str:
     return " · ".join(parts)
 
 
+def builtin_curation() -> dict[str, object]:
+    path = QUOTE_DIRECTORY / CURATION_FILENAME
+    if not path.is_file():
+        raise FileNotFoundError(f"找不到内置语料校订记录：{path}。请完整解压软件包。")
+    try:
+        policy = json.loads(path.read_text(encoding="utf-8"))
+    except (UnicodeError, json.JSONDecodeError) as exc:
+        raise ValueError("内置语料校订记录损坏，请重新完整解压软件包。") from exc
+    if not isinstance(policy, dict) or policy.get("schema_version") != 1:
+        raise ValueError("内置语料校订记录格式错误，请重新完整解压软件包。")
+    blocked = policy.get("blocked_uuids")
+    fixed = policy.get("fixed_records")
+    files = policy.get("files")
+    if (not isinstance(blocked, list) or not blocked
+            or not all(isinstance(value, str) and value for value in blocked)
+            or not isinstance(fixed, dict) or not fixed
+            or not isinstance(files, dict) or set(files) != {f"{category}.json" for category in QUOTE_CATEGORIES}
+            or type(policy.get("active_count")) is not int or policy["active_count"] <= 0
+            or not isinstance(policy.get("active_sha256"), str)
+            or re.fullmatch(r"[0-9a-f]{64}", policy["active_sha256"]) is None
+            or any(not isinstance(item, dict) or type(item.get("records")) is not int
+                   or item["records"] <= 0 or not isinstance(item.get("sha256"), str)
+                   or re.fullmatch(r"[0-9a-f]{64}", item["sha256"]) is None
+                   for item in files.values())
+            or any(not isinstance(identifier, str) or not isinstance(fields, dict)
+                   or set(fields) != set(CURATED_FIELDS)
+                   or not isinstance(fields["hitokoto"], str)
+                   or not isinstance(fields["from"], str)
+                   or (fields["from_who"] is not None and not isinstance(fields["from_who"], str))
+                   for identifier, fields in fixed.items())):
+        raise ValueError("内置语料校订规则损坏，请重新完整解压软件包。")
+    return policy
+
+
 def builtin_quotes() -> list[dict[str, str]]:
-    """Load the pinned offline Hitokoto categories used by the calendar."""
+    """Load reviewed local data and suppress known bad or regressed records."""
+    policy = builtin_curation()
+    blocked = set(policy["blocked_uuids"])
+    fixed = policy["fixed_records"]
     entries: list[dict[str, str]] = []
     for category in QUOTE_CATEGORIES:
         path = QUOTE_DIRECTORY / f"{category}.json"
@@ -66,6 +106,13 @@ def builtin_quotes() -> list[dict[str, str]]:
             author = record.get("from_who")
             uuid = record.get("uuid")
             if not all(isinstance(value, str) for value in (quote, source, uuid)) or not source.strip() or not uuid.strip():
+                continue
+            if uuid in blocked:
+                continue
+            expected = fixed.get(uuid)
+            if expected is not None and any(record.get(field) != expected[field] for field in CURATED_FIELDS):
+                continue
+            if any(UNSAFE_BUILTIN_TEXT.search(value) for value in (quote, source, author) if isinstance(value, str)):
                 continue
             attribution = display_attribution(source, author)
             if not attribution:

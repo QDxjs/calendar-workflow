@@ -183,7 +183,7 @@ class QuoteImportTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, r"第 3 行第 \d+ 列"):
             inspect_quotes(jsonl_path, allow_empty=True)
 
-    def test_raw_id_compatibility_and_builtin_corpus_metadata_are_unchanged(self) -> None:
+    def test_raw_id_compatibility_and_reviewed_builtin_corpus_metadata(self) -> None:
         path = self.write_json("ids.json", [
             {"name": "string id", "from": "book", "_id": "text"},
             {"name": "object id", "from": "book", "_id": {"$oid": "wrapped"}},
@@ -196,11 +196,11 @@ class QuoteImportTests(unittest.TestCase):
 
         quotes = builtin_quotes()
         payload = json.dumps(quotes, ensure_ascii=False, separators=(",", ":"), sort_keys=True).encode("utf-8")
-        self.assertEqual(len(quotes), 2399)
+        self.assertEqual(len(quotes), 2339)
         self.assertTrue(all(set(item) == {"quote", "source", "quote_id"} for item in quotes))
         self.assertEqual(
             hashlib.sha256(payload).hexdigest(),
-            "c32ab6a58d772fb1245e6c346ae59befcac6903674a182966cd79514531adc84",
+            "63522f17f290a4e9112d6606d5e8284593f1ec7a3e0415ce1613d54fd8e4e0b9",
         )
 
 
