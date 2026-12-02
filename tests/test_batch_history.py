@@ -11,7 +11,7 @@ from unittest.mock import patch
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
-from batch_history import inspect_batch, run_history_scan, scan_history
+from calendar_workflow.batch_history import inspect_batch, run_history_scan, scan_history
 
 
 def make_batch(directory):
@@ -111,10 +111,10 @@ class HistoryTests(unittest.TestCase):
             self.assertEqual(list(scan_history(self.root)), [])
 
     def test_one_csv_read_collects_versions_and_preserves_replay_api(self):
-        from csv_inputs import read_rows
+        from calendar_workflow.csv_inputs import read_rows
         from generate import prepare_replay
         directory = make_batch(self.root / "one-read")
-        with patch("calendar_imports.read_rows", wraps=read_rows) as reader:
+        with patch("calendar_workflow.calendar_imports.read_rows", wraps=read_rows) as reader:
             batch = inspect_batch(directory)
         reader.assert_called_once_with(directory / "manifest.csv", extra_required=("quote_id",))
         self.assertEqual(prepare_replay(directory / "manifest.csv"), (list(batch.pages), batch.seed))
@@ -151,12 +151,12 @@ class HistoryDialogTests(unittest.TestCase):
         cls.app = QApplication.instance() or QApplication([])
 
     def setUp(self):
-        from history_dialog import HistoryDialog
+        from calendar_workflow.history_dialog import HistoryDialog
         temporary = tempfile.TemporaryDirectory()
         self.addCleanup(temporary.cleanup)
         self.root = Path(temporary.name)
         self.directory = make_batch(self.root / "old")
-        with patch("history_dialog.threading.Thread"):
+        with patch("calendar_workflow.history_dialog.threading.Thread"):
             self.dialog = HistoryDialog(self.root)
         self.addCleanup(self.dialog.deleteLater)
         self.addCleanup(self.dialog.reject)
@@ -176,7 +176,7 @@ class HistoryDialogTests(unittest.TestCase):
 
     def test_refresh_discards_old_queue_and_close_ignores_updates(self):
         previous_events, previous_cancel = self.dialog.events, self.dialog.cancel_event
-        with patch("history_dialog.threading.Thread"):
+        with patch("calendar_workflow.history_dialog.threading.Thread"):
             self.dialog._refresh()
         previous_events.put(("batch", inspect_batch(self.directory)))
         self.dialog._poll()

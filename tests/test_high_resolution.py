@@ -14,10 +14,10 @@ from PySide6.QtCore import QBuffer, QEvent, QIODevice, QSize, Qt
 from PySide6.QtGui import QPixmap
 from PySide6.QtWidgets import QApplication, QLabel, QWidget
 
-from calendar_models import CalendarPage, PreviewCompleted
+from calendar_workflow.calendar_models import CalendarPage, PreviewCompleted
 from generate import PNG_HEIGHT, PNG_WIDTH, RENDERERS, metadata, svg_to_png, validate_png
-from preview_dialogs import FirstPageDialog, _set_preview_pixmap
-from quote_picker_dialog import QuotePickerDialog
+from calendar_workflow.preview_dialogs import FirstPageDialog, _set_preview_pixmap
+from calendar_workflow.quote_picker_dialog import QuotePickerDialog
 
 
 class HighResolutionTests(unittest.TestCase):

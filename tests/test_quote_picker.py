@@ -14,10 +14,10 @@ from PySide6.QtGui import QWheelEvent
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication, QDialog
 
-from calendar_models import GenerationCancelled, PreviewCompleted
+from calendar_workflow.calendar_models import GenerationCancelled, PreviewCompleted
 from desktop import APP_STYLE, CalendarWindow
-from preview_dialogs import BatchPreviewDialog
-from quote_picker_dialog import QuotePickerDialog
+from calendar_workflow.preview_dialogs import BatchPreviewDialog
+from calendar_workflow.quote_picker_dialog import QuotePickerDialog
 
 
 class QuotePickerTests(unittest.TestCase):
@@ -55,7 +55,7 @@ class QuotePickerTests(unittest.TestCase):
 
     def render_current(self, dialog):
         dialog.preview_timer.stop()
-        with patch("quote_picker_dialog.threading.Thread") as worker:
+        with patch("calendar_workflow.quote_picker_dialog.threading.Thread") as worker:
             dialog._start_preview()
         worker.call_args.kwargs["target"]()
         dialog._poll()

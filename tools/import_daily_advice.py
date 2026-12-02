@@ -13,8 +13,8 @@ import sys
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from daily_advice import LINE_CAPACITIES, snapshot_key, validate_advice
-from quote_library import builtin_quotes
+from calendar_workflow.daily_advice import LINE_CAPACITIES, snapshot_key, validate_advice
+from calendar_workflow.quote_library import builtin_quotes
 
 
 def build_catalog(pairing: Path, line_breaks: Path) -> dict:

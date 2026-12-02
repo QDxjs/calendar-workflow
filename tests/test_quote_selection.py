@@ -2,7 +2,7 @@
 
 import unittest
 
-from quote_selection import CandidateSampler, QuoteSearch
+from calendar_workflow.quote_selection import CandidateSampler, QuoteSearch
 
 
 class QuoteSelectionTests(unittest.TestCase):

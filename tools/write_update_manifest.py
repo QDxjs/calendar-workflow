@@ -12,8 +12,8 @@ import sys
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from generate import APP_VERSION
-from update_service import UpdateError, _parse_checksum, create_update_manifest, parse_update_manifest
+from calendar_workflow.generate import APP_VERSION
+from calendar_workflow.update_service import UpdateError, _parse_checksum, create_update_manifest, parse_update_manifest
 
 
 def write_update_manifest(archive: Path, output: Path, notes: str) -> dict:

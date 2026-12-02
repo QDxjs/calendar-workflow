@@ -8,7 +8,7 @@ from pathlib import Path
 import tempfile
 import unittest
 
-from quote_library import (
+from calendar_workflow.quote_library import (
     MAX_QUOTE_LENGTH,
     MIN_QUOTE_LENGTH,
     QuoteImportPreview,

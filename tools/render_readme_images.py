@@ -20,13 +20,13 @@ from PySide6.QtCore import QRect, QRectF, Qt
 from PySide6.QtGui import QColor, QFont, QFontDatabase, QIcon, QImage, QPainter, QPixmap
 from PySide6.QtWidgets import QApplication, QWidget
 
-from calendar_models import PreviewCompleted
-from calendar_preview import run_preview_job
-from desktop import APP_STYLE, CalendarWindow
-from generate import APP_VERSION, LAYOUT_LABELS, PNG_HEIGHT, PNG_WIDTH, prepare_pages, write_batch
-from preview_dialogs import FirstPageDialog
-from quote_import_dialog import QuotePreviewDialog
-from quote_library import inspect_quotes
+from calendar_workflow.calendar_models import PreviewCompleted
+from calendar_workflow.calendar_preview import run_preview_job
+from calendar_workflow.desktop import APP_STYLE, CalendarWindow
+from calendar_workflow.generate import APP_VERSION, LAYOUT_LABELS, PNG_HEIGHT, PNG_WIDTH, prepare_pages, write_batch
+from calendar_workflow.preview_dialogs import FirstPageDialog
+from calendar_workflow.quote_import_dialog import QuotePreviewDialog
+from calendar_workflow.quote_library import inspect_quotes
 
 
 IMAGES = ROOT / "docs" / "images"

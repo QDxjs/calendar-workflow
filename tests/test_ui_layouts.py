@@ -14,12 +14,12 @@ from PySide6.QtGui import QImage
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication, QPushButton
 
-from calendar_models import CalendarPage, GenerationCancelled
+from calendar_workflow.calendar_models import CalendarPage, GenerationCancelled
 from desktop import APP_STYLE, CalendarWindow
 from generate import LAYOUT_LABELS
-from history_dialog import HistoryDialog
-from preview_dialogs import BatchPreviewDialog, FirstPageDialog, LayoutChooserDialog
-from quote_picker_dialog import QuotePickerDialog
+from calendar_workflow.history_dialog import HistoryDialog
+from calendar_workflow.preview_dialogs import BatchPreviewDialog, FirstPageDialog, LayoutChooserDialog
+from calendar_workflow.quote_picker_dialog import QuotePickerDialog
 
 
 def png_bytes():
@@ -205,7 +205,7 @@ class UserLayoutTests(unittest.TestCase):
             dialog.deleteLater()
 
     def test_history_keeps_status_column_visible_at_minimum_width(self):
-        with patch("history_dialog.threading.Thread"):
+        with patch("calendar_workflow.history_dialog.threading.Thread"):
             dialog = HistoryDialog(Path(self.scratch.name), self.window)
         try:
             dialog.show()

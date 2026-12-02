@@ -83,7 +83,9 @@ $arguments = @(
     "--name", "CalendarWorkflow",
     "--windowed",
     "--icon", (Join-Path $PSScriptRoot "assets/calendar.ico"),
-    "--hidden-import", "desktop",
+    "--hidden-import", "calendar_workflow.desktop",
+    "--hidden-import", "tools.package_integrity",
+    "--hidden-import", "tools.verify_release",
     "--distpath", (Join-Path $buildRoot "dist"),
     "--workpath", (Join-Path $buildRoot "work"),
     "--specpath", (Join-Path $buildRoot "spec"),
@@ -105,9 +107,10 @@ if (-not (Test-Path -LiteralPath (Join-Path $stagedApp "CalendarWorkflow.exe") -
 
 $documentationRoot = Join-Path $stagedApp "Documentation"
 New-Item -ItemType Directory -Path $documentationRoot -Force | Out-Null
-Copy-Item -LiteralPath "PORTABLE_README.md" -Destination (Join-Path $stagedApp "README.md") -Force
+Copy-Item -LiteralPath "docs/PORTABLE_README.md" -Destination (Join-Path $stagedApp "README.md") -Force
 foreach ($document in 'USER_GUIDE.md','CHANGELOG.md','RELEASE_HANDOFF.md','HITOKOTO_SOURCE.md','QUOTE_SOURCES.md') {
-    Copy-Item -LiteralPath $document -Destination $documentationRoot -Force
+    $sourceDocument = if ($document -eq 'CHANGELOG.md') { $document } else { Join-Path 'docs' $document }
+    Copy-Item -LiteralPath $sourceDocument -Destination $documentationRoot -Force
 }
 Copy-Item -LiteralPath 'docs/corpus-curation-2026-12-01.md' -Destination $documentationRoot -Force
 Copy-Item -LiteralPath 'docs/daily-advice.md' -Destination $documentationRoot -Force
@@ -123,7 +126,7 @@ Copy-Item -LiteralPath "tools/resvg/LICENSE-MIT" -Destination (Join-Path $notice
 $hitokotoNotice = Join-Path $noticesRoot "hitokoto"
 New-Item -ItemType Directory -Path $hitokotoNotice -Force | Out-Null
 Copy-Item -LiteralPath "data/hitokoto/AGPL-3.0.txt" -Destination (Join-Path $hitokotoNotice "AGPL-3.0.txt") -Force
-Copy-Item -LiteralPath "HITOKOTO_SOURCE.md" -Destination (Join-Path $hitokotoNotice "SOURCE.md") -Force
+Copy-Item -LiteralPath "docs/HITOKOTO_SOURCE.md" -Destination (Join-Path $hitokotoNotice "SOURCE.md") -Force
 
 $requiredPackageFiles = @(
     "CalendarWorkflow.exe",
@@ -171,7 +174,7 @@ if ($unexpectedRootEntries.Count -gt 0) {
     throw "Unexpected files in the portable package root: $($unexpectedRootEntries.Name -join ', ')"
 }
 
-python package_integrity.py $stagedApp
+python tools/package_integrity.py $stagedApp
 if ($LASTEXITCODE -ne 0) {
     throw "Could not create the portable package inventory."
 }

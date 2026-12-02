@@ -11,7 +11,7 @@ from unittest.mock import Mock, patch
 import zipfile
 import hashlib
 
-from update_service import (
+from calendar_workflow.update_service import (
     ReleaseInfo,
     UpdateError,
     UpdateProgress,
@@ -64,7 +64,7 @@ class UpdateServiceTests(unittest.TestCase):
         progress = []
         with tempfile.TemporaryDirectory() as temporary:
             destination = Path(temporary) / "response.bin"
-            with patch("update_service.subprocess.Popen", return_value=process):
+            with patch("calendar_workflow.update_service.subprocess.Popen", return_value=process):
                 result = _download_with_windows(
                     "https://api.github.com/test", destination,
                     maximum=100, timeout=10, accept="application/json",
@@ -80,7 +80,7 @@ class UpdateServiceTests(unittest.TestCase):
         process.poll.return_value = 2
         with tempfile.TemporaryDirectory() as temporary:
             destination = Path(temporary) / "response.bin"
-            with patch("update_service.subprocess.Popen", return_value=process):
+            with patch("calendar_workflow.update_service.subprocess.Popen", return_value=process):
                 with self.assertRaisesRegex(UpdateError, "Windows 信任"):
                     _download_with_windows(
                         "https://api.github.com/test", destination,
@@ -94,7 +94,7 @@ class UpdateServiceTests(unittest.TestCase):
             destination.write_bytes(content)
             return url, len(content), len(content)
 
-        with patch("update_service._download_with_windows", side_effect=transfer):
+        with patch("calendar_workflow.update_service._download_with_windows", side_effect=transfer):
             self.assertEqual(
                 _read_url("https://api.github.com/test", maximum=100), content,
             )
@@ -103,7 +103,7 @@ class UpdateServiceTests(unittest.TestCase):
             destination.write_bytes(content)
             return url, len(content), len(content) + 1
 
-        with patch("update_service._download_with_windows", side_effect=truncated_transfer):
+        with patch("calendar_workflow.update_service._download_with_windows", side_effect=truncated_transfer):
             with self.assertRaisesRegex(UpdateError, "长度不匹配"):
                 _read_url("https://api.github.com/test", maximum=100)
 
@@ -159,7 +159,7 @@ class UpdateServiceTests(unittest.TestCase):
 
         with tempfile.TemporaryDirectory() as temporary:
             destination = Path(temporary) / "archive.zip"
-            with patch("update_service._download_with_windows", side_effect=transfer):
+            with patch("calendar_workflow.update_service._download_with_windows", side_effect=transfer):
                 _download_archive(
                     "https://github.com/QDxjs/calendar-workflow/releases/download/v0.6.9/archive.zip",
                     destination, hashlib.sha256(content).hexdigest(), None,
@@ -167,7 +167,7 @@ class UpdateServiceTests(unittest.TestCase):
             self.assertEqual(destination.read_bytes(), content)
 
             destination.unlink()
-            with patch("update_service._download_with_windows", side_effect=transfer):
+            with patch("calendar_workflow.update_service._download_with_windows", side_effect=transfer):
                 with self.assertRaises(UpdateError):
                     _download_archive(
                         "https://github.com/QDxjs/calendar-workflow/releases/download/v0.6.9/archive.zip",
@@ -188,7 +188,7 @@ class UpdateServiceTests(unittest.TestCase):
                     "CalendarWorkflow/_internal/PACKAGE_SHA256.json",
                     json.dumps({"version": release.version, "sha256": {"CalendarWorkflow.exe": "0" * 64}}),
                 )
-            with patch("update_service.subprocess.run") as verify:
+            with patch("calendar_workflow.update_service.subprocess.run") as verify:
                 verify.return_value.returncode = 0
                 _extract_verified_archive(archive, destination, release)
             verify.assert_called_once()

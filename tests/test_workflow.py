@@ -7,10 +7,10 @@ from pathlib import Path
 import tempfile
 import unittest
 
-from calendar_models import BatchCancelled, CalendarPage
+from calendar_workflow.calendar_models import BatchCancelled, CalendarPage
 from generate import prepare_pages, prepare_replay, validate_pages, validate_png, validate_rendering, write_batch
-from periods import dates_between, dates_in_iso_week, dates_in_month, dates_in_year
-from verify_release import verify_builtin_corpus, verify_replay
+from calendar_workflow.periods import dates_between, dates_in_iso_week, dates_in_month, dates_in_year
+from tools.verify_release import verify_builtin_corpus, verify_replay
 
 
 ROOT = Path(__file__).resolve().parents[1]

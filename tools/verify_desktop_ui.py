@@ -23,16 +23,16 @@ from PySide6.QtCore import QPoint, QTimer
 from PySide6.QtGui import QFont, QFontDatabase
 from PySide6.QtWidgets import QApplication, QMessageBox, QPushButton
 
-from desktop import APP_STYLE, CalendarWindow
-from calendar_models import PreviewCompleted
-from calendar_preview import run_preview_job
-from generate import APP_VERSION, write_batch
-from history_dialog import HistoryDialog
-from preview_dialogs import BatchPreviewDialog
-from quote_import_dialog import QuotePreviewDialog
-from quote_library import inspect_quotes
-from quote_picker_dialog import QuotePickerDialog
-from update_service import create_update_manifest, parse_update_manifest
+from calendar_workflow.desktop import APP_STYLE, CalendarWindow
+from calendar_workflow.calendar_models import PreviewCompleted
+from calendar_workflow.calendar_preview import run_preview_job
+from calendar_workflow.generate import APP_VERSION, write_batch
+from calendar_workflow.history_dialog import HistoryDialog
+from calendar_workflow.preview_dialogs import BatchPreviewDialog
+from calendar_workflow.quote_import_dialog import QuotePreviewDialog
+from calendar_workflow.quote_library import inspect_quotes
+from calendar_workflow.quote_picker_dialog import QuotePickerDialog
+from calendar_workflow.update_service import create_update_manifest, parse_update_manifest
 
 
 def main() -> None:
@@ -50,7 +50,7 @@ def main() -> None:
     app.setFont(QFont("Segoe UI", 10))
     captures = []
     with tempfile.TemporaryDirectory(prefix="calendar-ui-") as scratch:
-        with patch("preferences.preferences_path", return_value=Path(scratch) / "settings.json"), patch(
+        with patch("calendar_workflow.preferences.preferences_path", return_value=Path(scratch) / "settings.json"), patch(
             "desktop.load_output_directory", return_value=Path("calendar_runs").resolve(),
         ):
             window = CalendarWindow()

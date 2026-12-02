@@ -11,7 +11,7 @@ import threading
 import unittest
 from unittest.mock import patch
 
-from update_service import UpdateError, UpdateProgress, _download_with_windows
+from calendar_workflow.update_service import UpdateError, UpdateProgress, _download_with_windows
 
 
 METADATA = b'{"tag_name":"v0.6.11","draft":false,"prerelease":false}'
@@ -125,7 +125,7 @@ class UpdateTransportTests(unittest.TestCase):
     def test_real_http_retry_header_is_preserved_for_backoff(self):
         with tempfile.TemporaryDirectory() as temporary:
             destination = Path(temporary) / "response.bin"
-            with patch("update_service.time.time", return_value=1800000000), \
+            with patch("calendar_workflow.update_service.time.time", return_value=1800000000), \
                     self.assertRaises(UpdateError) as error:
                 self._download("/limited", destination)
             self.assertEqual(error.exception.http_status, 429)

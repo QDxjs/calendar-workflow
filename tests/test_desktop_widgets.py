@@ -11,7 +11,7 @@ from PySide6.QtTest import QSignalSpy, QTest
 from PySide6.QtWidgets import QApplication, QStyle, QStyleOptionComboBox
 
 from desktop import APP_STYLE
-from desktop_widgets import LayoutSelectionWidget, SelectionComboBox
+from calendar_workflow.desktop_widgets import LayoutSelectionWidget, SelectionComboBox
 from generate import LAYOUT_LABELS
 
 

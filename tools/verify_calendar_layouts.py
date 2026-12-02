@@ -20,10 +20,10 @@ from PySide6.QtCore import QRect, Qt
 from PySide6.QtGui import QColor, QFont, QFontDatabase, QImage, QPainter
 from PySide6.QtWidgets import QApplication
 
-from generate import APP_VERSION, LAYOUT_LABELS, PNG_HEIGHT, PNG_SCALE, PNG_WIDTH, RENDERERS, metadata, prepare_replay, validate_png, write_batch
-from launcher import plan_pages
-from quote_library import builtin_quotes
-from daily_advice import advice_for_quote
+from calendar_workflow.generate import APP_VERSION, LAYOUT_LABELS, PNG_HEIGHT, PNG_SCALE, PNG_WIDTH, RENDERERS, metadata, prepare_replay, validate_png, write_batch
+from calendar_workflow.launcher import plan_pages
+from calendar_workflow.quote_library import builtin_quotes
+from calendar_workflow.daily_advice import advice_for_quote
 
 
 def main() -> None:

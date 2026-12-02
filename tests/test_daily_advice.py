@@ -11,14 +11,14 @@ import unittest
 from unittest.mock import patch
 import xml.etree.ElementTree as ET
 
-import daily_advice
-from calendar_models import CalendarPage
-from content_sources import ManualQuoteSource, plan_manual_page
-from daily_advice import advice_catalog, advice_for_quote, advice_lines, snapshot_key
+from calendar_workflow import daily_advice
+from calendar_workflow.calendar_models import CalendarPage
+from calendar_workflow.content_sources import ManualQuoteSource, plan_manual_page
+from calendar_workflow.daily_advice import advice_catalog, advice_for_quote, advice_lines, snapshot_key
 from generate import RENDERERS, metadata, prepare_pages, prepare_replay, validate_pages, write_batch
 from launcher import plan_pages
-from quote_library import builtin_curation, builtin_quotes
-from svg_primitives import SERIF
+from calendar_workflow.quote_library import builtin_curation, builtin_quotes
+from calendar_workflow.svg_primitives import SERIF
 
 
 NAMESPACE = "{http://www.w3.org/2000/svg}"
@@ -127,7 +127,7 @@ class DailyAdviceTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as scratch:
             batch = Path(scratch) / "advice"
             write_batch(pages, batch, seed=17, on_progress=lambda *_: None)
-            with patch("calendar_imports.advice_for_quote", side_effect=AssertionError("replay looked up advice")):
+            with patch("calendar_workflow.calendar_imports.advice_for_quote", side_effect=AssertionError("replay looked up advice")):
                 self.assertEqual(prepare_replay(batch / "manifest.csv"), (pages, 17))
                 legacy = Path(scratch) / "legacy.csv"
                 fields = ("date", "layout", "quote", "source", "quote_id")

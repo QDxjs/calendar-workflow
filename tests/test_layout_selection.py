@@ -3,10 +3,10 @@
 from datetime import date, timedelta
 import unittest
 
-from content_sources import ManualQuoteError, ManualQuoteSource, plan_manual_page
+from calendar_workflow.content_sources import ManualQuoteError, ManualQuoteSource, plan_manual_page
 from generate import RENDERERS, validate_pages
 from launcher import plan_pages
-from layout_selection import resolve_layouts
+from calendar_workflow.layout_selection import resolve_layouts
 
 
 class LayoutSelectionTests(unittest.TestCase):

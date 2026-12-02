@@ -8,9 +8,9 @@ import unittest
 from unittest.mock import patch
 import xml.etree.ElementTree as ET
 
-from batch_history import inspect_batch
-from calendar_models import CalendarPage
-from content_sources import ManualQuoteError, ManualQuoteSource, plan_manual_page, validate_manual_source
+from calendar_workflow.batch_history import inspect_batch
+from calendar_workflow.calendar_models import CalendarPage
+from calendar_workflow.content_sources import ManualQuoteError, ManualQuoteSource, plan_manual_page, validate_manual_source
 from generate import RENDERERS, metadata, prepare_pages, prepare_replay, validate_pages, validate_png, write_batch
 
 

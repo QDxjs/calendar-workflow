@@ -8,12 +8,12 @@ import tempfile
 import threading
 import unittest
 
-from batch_history import inspect_batch
-from calendar_models import CalendarPage, PreviewCompleted
-from calendar_preview import run_preview_job
+from calendar_workflow.batch_history import inspect_batch
+from calendar_workflow.calendar_models import CalendarPage, PreviewCompleted
+from calendar_workflow.calendar_preview import run_preview_job
 from generate import prepare_replay, validate_pages, validate_png, write_batch
 from launcher import plan_pages
-from quote_library import builtin_quotes
+from calendar_workflow.quote_library import builtin_quotes
 
 
 class RandomWorkflowTests(unittest.TestCase):

@@ -15,7 +15,7 @@ from PySide6.QtWidgets import QApplication
 
 import desktop
 import preferences
-from update_service import create_update_manifest, parse_update_manifest
+from calendar_workflow.update_service import create_update_manifest, parse_update_manifest
 
 
 class UpdateNotificationTests(unittest.TestCase):

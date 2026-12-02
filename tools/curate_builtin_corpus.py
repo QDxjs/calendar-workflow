@@ -16,7 +16,7 @@ import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-from quote_library import _inspect_entries, display_attribution, normalize_quote_key
+from calendar_workflow.quote_library import _inspect_entries, display_attribution, normalize_quote_key
 
 
 CATEGORIES = ("b", "d", "h", "k")
@@ -224,7 +224,7 @@ def curate(audit, apply):
             for name, content in old_bytes.items():
                 bundle.writestr(name, content)
             bundle.write(source / "AGPL-3.0.txt", "AGPL-3.0.txt")
-            bundle.write(ROOT / "HITOKOTO_SOURCE.md", "SOURCE.md")
+            bundle.write(ROOT / "docs/HITOKOTO_SOURCE.md", "SOURCE.md")
     decisions = []
     for key, original in originals.items():
         if key in removed:

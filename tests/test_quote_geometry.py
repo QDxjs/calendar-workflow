@@ -5,8 +5,8 @@ import unittest
 import xml.etree.ElementTree as ET
 
 from generate import RENDERERS, metadata
-from quote_library import builtin_quotes
-from svg_primitives import label_block
+from calendar_workflow.quote_library import builtin_quotes
+from calendar_workflow.svg_primitives import label_block
 
 
 SVG_NS = "{http://www.w3.org/2000/svg}"

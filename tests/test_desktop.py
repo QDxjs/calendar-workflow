@@ -16,7 +16,7 @@ from PySide6.QtGui import QWheelEvent
 from PySide6.QtWidgets import QApplication, QBoxLayout
 
 import desktop
-from calendar_models import (
+from calendar_workflow.calendar_models import (
     GenerationCancelled, GenerationCompleted, GenerationFailed,
     GenerationProgress, PreviewCompleted,
 )
@@ -303,7 +303,7 @@ class DesktopTests(unittest.TestCase):
         self.assertIn("I", window.summary_layout.text())
 
     def test_multi_layout_preview_export_and_history_share_each_days_quote(self):
-        from batch_history import inspect_batch
+        from calendar_workflow.batch_history import inspect_batch
         from generate import validate_png
 
         window = self.window
@@ -612,7 +612,7 @@ class DesktopTests(unittest.TestCase):
         self.assertIn("不能只有标点", panel.quote_error.text())
 
     def test_manual_preview_export_identical_and_manifest_restores(self):
-        from batch_history import inspect_batch
+        from calendar_workflow.batch_history import inspect_batch
         window = self.window
         panel = self._manual()
         window.seed.setText("31415")

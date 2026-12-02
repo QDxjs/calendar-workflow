@@ -10,8 +10,8 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QApplication, QDialog
 
-from quote_import_dialog import QuotePreviewDialog
-from quote_library import inspect_quotes
+from calendar_workflow.quote_import_dialog import QuotePreviewDialog
+from calendar_workflow.quote_library import inspect_quotes
 
 
 class QuoteDialogTests(unittest.TestCase):

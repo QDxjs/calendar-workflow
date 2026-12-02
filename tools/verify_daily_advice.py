@@ -23,11 +23,11 @@ from PySide6.QtCore import QRect, Qt
 from PySide6.QtGui import QColor, QFont, QFontDatabase, QFontMetricsF, QImage, QPainter
 from PySide6.QtWidgets import QApplication
 
-from calendar_models import CalendarPage
-from daily_advice import advice_for_quote
-from generate import APP_VERSION, LAYOUT_LABELS, RENDERERS, metadata, prepare_replay, write_batch
-from launcher import plan_pages
-from quote_library import builtin_quotes
+from calendar_workflow.calendar_models import CalendarPage
+from calendar_workflow.daily_advice import advice_for_quote
+from calendar_workflow.generate import APP_VERSION, LAYOUT_LABELS, RENDERERS, metadata, prepare_replay, write_batch
+from calendar_workflow.launcher import plan_pages
+from calendar_workflow.quote_library import builtin_quotes
 
 
 NAMESPACE = "{http://www.w3.org/2000/svg}"

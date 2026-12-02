@@ -12,14 +12,14 @@ import threading
 import unittest
 from unittest.mock import Mock, patch
 
-import calendar_preview
-from calendar_models import (
+from calendar_workflow import calendar_preview
+from calendar_workflow.calendar_models import (
     CalendarPage, GenerationCancelled, GenerationEvent, GenerationFailed,
     GenerationProgress, PreviewCompleted,
 )
 from generate import write_batch
-from quote_library import builtin_quotes
-from daily_advice import advice_for_quote
+from calendar_workflow.quote_library import builtin_quotes
+from calendar_workflow.daily_advice import advice_for_quote
 
 
 class PreviewTests(unittest.TestCase):

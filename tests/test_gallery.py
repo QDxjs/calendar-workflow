@@ -4,9 +4,9 @@ from datetime import date
 from html.parser import HTMLParser
 import unittest
 
-from calendar_models import CalendarPage
-from gallery import render_gallery
-from verify_release import PreviewLinks
+from calendar_workflow.calendar_models import CalendarPage
+from calendar_workflow.gallery import render_gallery
+from tools.verify_release import PreviewLinks
 
 
 class Tags(HTMLParser):

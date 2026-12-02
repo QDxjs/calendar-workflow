@@ -24,9 +24,9 @@ from PySide6.QtCore import QEventLoop, QTimer, QUrl
 from PySide6.QtWidgets import QApplication
 from PySide6.QtWebEngineCore import QWebEngineUrlRequestInterceptor, QWebEnginePage, QWebEngineProfile
 from PySide6.QtWebEngineWidgets import QWebEngineView
-from calendar_models import CalendarPage
-from generate import write_batch
-from content_sources import ManualQuoteSource, plan_manual_page
+from calendar_workflow.calendar_models import CalendarPage
+from calendar_workflow.generate import write_batch
+from calendar_workflow.content_sources import ManualQuoteSource, plan_manual_page
 
 
 class OfflineOnly(QWebEngineUrlRequestInterceptor):

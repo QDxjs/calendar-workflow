@@ -7,9 +7,9 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-from page_validation import INVALID_XML_TEXT
-from quote_library import QUOTE_CATEGORIES, QUOTE_DIRECTORY, builtin_curation, builtin_quotes, normalize_quote_key
-from verify_release import verify_builtin_corpus
+from calendar_workflow.page_validation import INVALID_XML_TEXT
+from calendar_workflow.quote_library import QUOTE_CATEGORIES, QUOTE_DIRECTORY, builtin_curation, builtin_quotes, normalize_quote_key
+from tools.verify_release import verify_builtin_corpus
 
 
 class CorpusCurationTests(unittest.TestCase):
@@ -32,7 +32,7 @@ class CorpusCurationTests(unittest.TestCase):
         (self.root / "CURATION.json").write_text(json.dumps(self.policy, ensure_ascii=False), encoding="utf-8")
 
     def load_temporary(self) -> list[dict[str, str]]:
-        with patch("quote_library.QUOTE_DIRECTORY", self.root):
+        with patch("calendar_workflow.quote_library.QUOTE_DIRECTORY", self.root):
             return builtin_quotes()
 
     def test_reviewed_files_have_consistent_metadata_and_no_removed_or_duplicate_records(self) -> None:

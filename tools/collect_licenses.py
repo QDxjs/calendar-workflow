@@ -20,7 +20,7 @@ ROOT = Path(__file__).resolve().parents[1]
 def collect(documentation: Path) -> None:
     documentation.mkdir(parents=True, exist_ok=True)
     shutil.copy2(ROOT / "LICENSE", documentation / "LICENSE")
-    shutil.copy2(ROOT / "THIRD_PARTY_NOTICES.md", documentation / "THIRD_PARTY_NOTICES.md")
+    shutil.copy2(ROOT / "docs" / "THIRD_PARTY_NOTICES.md", documentation / "THIRD_PARTY_NOTICES.md")
     notices = documentation / "THIRD_PARTY_NOTICES"
     shutil.copytree(ROOT / "third_party" / "qt", notices / "qt", dirs_exist_ok=True)
     python_license = next(
